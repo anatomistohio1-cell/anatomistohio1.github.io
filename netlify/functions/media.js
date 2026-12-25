@@ -15,17 +15,12 @@ exports.handler = async event => {
   if (token && process.env.GITHUB_OWNER && process.env.GITHUB_REPO) {
     const branch = process.env.GITHUB_BRANCH || "main";
     const api = `https://api.github.com/repos/${process.env.GITHUB_OWNER}/${process.env.GITHUB_REPO}/contents/${repoPath}?ref=${encodeURIComponent(branch)}`;
-    const response = await fetch(api, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28" } });
+    const response = await fetch(api, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" } });
     if (response.ok) {
-      const responseType = response.headers.get("content-type") || "";
-      let buffer;
-      if (responseType.includes("json")) {
-        const file = await response.json();
-        buffer = Buffer.from((file.content || "").replace(/\n/g, ""), "base64");
-      } else {
-        buffer = Buffer.from(await response.arrayBuffer());
-      }
-      const contentType = responseType.includes("json") ? (kind === "optimized" ? "image/png" : "application/octet-stream") : responseType.split(";")[0] || (kind === "optimized" ? "image/jpeg" : "application/octet-stream");
+      const file = await response.json();
+      const buffer = Buffer.from((file.content || "").replace(/\n/g, ""), "base64");
+      const ext = relative.split(".").pop()?.toLowerCase();
+      const contentType = ext === "png" ? "image/png" : ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : "application/octet-stream";
       return { statusCode: 200, headers: { "content-type": contentType, "cache-control": "public, max-age=86400", "content-disposition": kind === "originals" ? "attachment" : "inline" }, body: buffer.toString("base64"), isBase64Encoded: true };
     }
   }
