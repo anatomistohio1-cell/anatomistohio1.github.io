@@ -62,6 +62,26 @@ async function commitGitHubFile(repoPath, content, message) {
   });
 }
 
+async function deleteGitHubFile(repoPath, message) {
+  if (!process.env.GITHUB_TOKEN) return;
+  const owner = process.env.GITHUB_OWNER;
+  const repo = process.env.GITHUB_REPO;
+  const branch = process.env.GITHUB_BRANCH || "main";
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${repoPath}`;
+  let current;
+  try {
+    current = await githubRequest(`${api}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`).then(r => r.json());
+  } catch {
+    return;
+  }
+  if (!current.sha) return;
+  await githubRequest(api, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, sha: current.sha, branch })
+  });
+}
+
 app.post("/api/login", (req, res) => {
   if (!process.env.ADMIN_PASSWORD) return res.status(503).json({ error: "Admin password is not configured" });
   if (req.body.password !== process.env.ADMIN_PASSWORD) return res.status(401).json({ error: "Incorrect password" });
@@ -89,8 +109,31 @@ app.put("/api/projects", requireAdmin, (req, res) => {
 
 app.delete("/api/projects/:id", requireAdmin, (req, res) => {
   const archive = readArchive();
+  const project = archive.projects.find(p => p.id === req.params.id);
+  if (!project) return res.status(404).json({ error: "Project not found" });
+  const removePublicUrl = url => {
+    if (!url || !url.startsWith("/")) return;
+    const relative = url.replace(/^\/+/, "");
+    const file = path.join(root, "public", relative);
+    if (file.startsWith(path.join(root, "public")) && fs.existsSync(file)) fs.unlinkSync(file);
+  };
+  const removeOriginalUrl = url => {
+    if (!url || !url.startsWith("/originals/")) return;
+    const file = path.join(root, "storage", "originals", path.basename(url));
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+  };
+  removePublicUrl(project.cover);
+  for (const photo of project.photos || []) {
+    removePublicUrl(photo.display);
+    removeOriginalUrl(photo.original);
+  }
   archive.projects = archive.projects.filter(p => p.id !== req.params.id);
   writeArchive(archive);
+  if (project.cover) deleteGitHubFile(project.cover.replace(/^\/optimized\//, "optimized/"), `Delete cover for ${project.title}`).catch(console.error);
+  for (const photo of project.photos || []) {
+    if (photo.display) deleteGitHubFile(photo.display.replace(/^\/optimized\//, "optimized/"), `Delete photograph ${photo.title}`).catch(console.error);
+    if (photo.original) deleteGitHubFile(photo.original.replace(/^\/originals\//, "originals/"), `Delete original ${photo.title}`).catch(console.error);
+  }
   commitGitHubFile("data/archive.json", JSON.stringify(archive, null, 2), "Delete archive project").catch(console.error);
   res.json({ ok: true });
 });

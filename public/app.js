@@ -210,7 +210,10 @@ function resetProjectEditor() {
 
 function renderAdminProjects() {
   document.querySelector("#admin-project-list").innerHTML = archive.projects.map(project =>
-    `<button type="button" class="admin-project-item" data-edit-project="${project.id}">${escapeHtml(project.title)}</button>`
+    `<div class="admin-project-row">
+      <button type="button" class="admin-project-item" data-edit-project="${project.id}">${escapeHtml(project.title)}</button>
+      <button type="button" class="delete-project" data-delete-project="${project.id}" aria-label="Delete ${escapeHtml(project.title)}">×</button>
+    </div>`
   ).join("");
   document.querySelectorAll("[data-edit-project]").forEach(button => button.addEventListener("click", () => {
     const project = archive.projects.find(p => p.id === button.dataset.editProject);
@@ -223,6 +226,18 @@ function renderAdminProjects() {
     form.elements.description.value = project.description || "";
     form.elements.story.value = project.story || "";
     if (project.cover) { document.querySelector("#cover-preview").src = project.cover; document.querySelector("#cover-preview").classList.add("visible"); document.querySelector("#cover-placeholder").textContent = ""; }
+  }));
+  document.querySelectorAll("[data-delete-project]").forEach(button => button.addEventListener("click", async () => {
+    const project = archive.projects.find(p => p.id === button.dataset.deleteProject);
+    if (!project || !window.confirm(`Delete “${project.title}”? This removes the project and its metadata.`)) return;
+    const response = await fetch(`/api/projects/${encodeURIComponent(project.id)}`, { method:"DELETE" });
+    if (!response.ok) {
+      document.querySelector("#admin-status").textContent = "Could not delete project";
+      return;
+    }
+    resetProjectEditor();
+    await loadArchive();
+    renderAdminProjects();
   }));
 }
 
