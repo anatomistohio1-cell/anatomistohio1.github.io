@@ -245,7 +245,7 @@ Project list
 Create/edit project
 [+] New project slot
 
-[Project title]
+[Project title section]
 [Image holder / choose cover]
 
 Photographs
@@ -259,8 +259,10 @@ Small project description
 
 - A project-list slot includes a visible `+` action for creating a project.
 - Selecting `+` opens a focused create-project surface.
-- The project title appears above the large cover image holder.
-- The cover/image area is presented prominently near the top of the form.
+- The project title occupies its own distinct section above the cover-image
+  placement; it is not a label overlaid on the image.
+- The cover-image holder appears directly below the title section.
+- The cover/image area is presented prominently below the title.
 - Below the cover area, the owner can select or drop multiple project photographs.
 - The layout may show selected photographs as small ordered thumbnails.
 - The short project description appears last, below the photograph-management area.
