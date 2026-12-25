@@ -1,6 +1,5 @@
 const crypto = require("crypto");
 const Busboy = require("busboy");
-const sharp = require("sharp");
 
 const archivePath = "data/archive.json";
 
@@ -155,8 +154,7 @@ exports.handler = async event => {
       if (!project) return json(404, { error: "Project not found" });
       const ext = (cover.filename.match(/\.[a-z0-9]+$/i)?.[0] || ".jpg").toLowerCase();
       const filename = `${projectId}-cover${ext}`;
-      const optimized = await sharp(cover.buffer).rotate().resize({ width: 2400, withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
-      await writeGithubFile(`optimized/${filename}`, optimized, `Upload cover ${project.title}`);
+      await writeGithubFile(`optimized/${filename}`, cover.buffer, `Upload cover ${project.title}`);
       project.cover = `/optimized/${filename}`;
       await writeGithubFile(archivePath, JSON.stringify(archive, null, 2), `Update cover ${project.title}`);
       return json(200, { cover: project.cover });
@@ -177,10 +175,9 @@ exports.handler = async event => {
         const id = `${projectId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         const ext = (file.filename.match(/\.[a-z0-9]+$/i)?.[0] || ".jpg").toLowerCase();
         const base = id;
-        const optimized = await sharp(file.buffer).rotate().resize({ width: 2400, withoutEnlargement: true }).jpeg({ quality: 86 }).toBuffer();
         await writeGithubFile(`originals/${base}${ext}`, file.buffer, `Upload original ${file.filename}`);
-        await writeGithubFile(`optimized/${base}.jpg`, optimized, `Upload optimized ${file.filename}`);
-        saved.push({ id: base, title: "", description: "", location: "", notes: "", display: `/optimized/${base}.jpg`, original: `/originals/${base}${ext}` });
+        await writeGithubFile(`optimized/${base}${ext}`, file.buffer, `Upload optimized ${file.filename}`);
+        saved.push({ id: base, title: "", description: "", location: "", notes: "", display: `/optimized/${base}${ext}`, original: `/originals/${base}${ext}` });
       }
       project.photos.push(...saved);
       await writeGithubFile(archivePath, JSON.stringify(archive, null, 2), `Update photographs ${project.title}`);
