@@ -18,7 +18,17 @@
       "description": "temporary",
       "story": "",
       "cover": "",
-      "photos": []
+      "photos": [
+        {
+          "id": "netlify-image-test-final-1798212666963-jttow4",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/netlify-image-test-final-1798212666963-jttow4.png",
+          "original": "/originals/netlify-image-test-final-1798212666963-jttow4.png"
+        }
+      ]
     }
   ]
 }
