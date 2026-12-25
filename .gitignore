@@ -4,3 +4,6 @@ node_modules/
 .DS_Store
 storage/
 public/optimized/
+
+# Local Netlify folder
+.netlify
