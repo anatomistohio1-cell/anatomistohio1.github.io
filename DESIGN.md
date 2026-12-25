@@ -243,9 +243,30 @@ Project list
 [Edit] [Delete] [Open]
 
 Create/edit project
-Title / Date / Category / Cover / Description / Story
+[+] New project slot
+
+[Project title]
+[Image holder / choose cover]
 
 Photographs
-[Upload]
+[+ Add multiple photographs]
 [drag reorder] [edit] [delete]
+
+Small project description
 ```
+
+#### Create-project slot
+
+- A project-list slot includes a visible `+` action for creating a project.
+- Selecting `+` opens a focused create-project surface.
+- The project title appears above the large cover image holder.
+- The cover/image area is presented prominently near the top of the form.
+- Below the cover area, the owner can select or drop multiple project photographs.
+- The layout may show selected photographs as small ordered thumbnails.
+- The short project description appears last, below the photograph-management area.
+- Project date, category and longer story remain available in the form but may be
+  placed in a secondary/details section to keep the primary flow uncluttered.
+
+This layout is for owner-only project creation/editing. The public project page
+should still follow the editorial hierarchy described above: title and metadata,
+opening photograph, description, story and gallery.
