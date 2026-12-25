@@ -9,26 +9,6 @@
       "story": "",
       "cover": "",
       "photos": []
-    },
-    {
-      "id": "report-upload-test",
-      "title": "Report upload test",
-      "date": "",
-      "category": "",
-      "description": "temporary",
-      "story": "",
-      "cover": "",
-      "photos": [
-        {
-          "id": "report-upload-test-1798213018471-my2cxx",
-          "title": "",
-          "description": "",
-          "location": "",
-          "notes": "",
-          "display": "/optimized/report-upload-test-1798213018471-my2cxx.png",
-          "original": "/originals/report-upload-test-1798213018471-my2cxx.png"
-        }
-      ]
     }
   ]
 }
