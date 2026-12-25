@@ -48,7 +48,15 @@ function render() {
       <h3>${escapeHtml(p.title)}</h3>
       <p>${escapeHtml(p.location)}</p>
     </figure>`).join("");
-  document.querySelectorAll(".photo-card").forEach(card => card.addEventListener("click", () => openPhoto(card.dataset.id)));
+  document.querySelectorAll(".photo-card").forEach(card => {
+    card.addEventListener("click", () => openPhoto(card.dataset.id));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openPhoto(card.dataset.id);
+      }
+    });
+  });
 }
 
 function findPhoto(id) {
@@ -81,7 +89,15 @@ function openProject(id) {
     </figure>`).join("");
   document.querySelector("#gallery").scrollIntoView();
   document.querySelector("#gallery h2").textContent = project.title;
-  document.querySelectorAll(".photo-card").forEach(card => card.addEventListener("click", () => openPhoto(card.dataset.id)));
+  document.querySelectorAll(".photo-card").forEach(card => {
+    card.addEventListener("click", () => openPhoto(card.dataset.id));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openPhoto(card.dataset.id);
+      }
+    });
+  });
 }
 
 function escapeHtml(value = "") {
