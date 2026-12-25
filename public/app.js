@@ -8,7 +8,7 @@ const photoGrid = document.querySelector("#photo-grid");
 function mediaUrl(url) {
   if (!url) return "";
   if (url.startsWith("/optimized/") || url.startsWith("/originals/")) {
-    return `/.netlify/functions/media${url}`;
+    return `.${url}`;
   }
   return url;
 }
