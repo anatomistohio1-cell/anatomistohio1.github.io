@@ -7,6 +7,7 @@ const photoGrid = document.querySelector("#photo-grid");
 
 function mediaUrl(url) {
   if (!url) return "";
+  if (url.startsWith("./")) return url;
   if (url.startsWith("/optimized/") || url.startsWith("/originals/")) {
     return `.${url}`;
   }
