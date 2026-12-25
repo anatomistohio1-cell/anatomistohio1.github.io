@@ -29,6 +29,8 @@ jobs:
           cp -r originals _site/originals
           cp data/archive.json _site/data/archive.json
           cp data/archive.json _site/api/archive
+          sed -i 's|href="/|href="./|g; s|src="/|src="./|g' _site/index.html
+          sed -i 's|"/api/|"./api/|g; s|"/optimized/|"./optimized/|g; s|"/originals/|"./originals/|g' _site/app.js _site/data/archive.json _site/api/archive
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
