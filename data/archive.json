@@ -980,7 +980,17 @@
       "description": "",
       "story": "",
       "cover": "",
-      "photos": []
+      "photos": [
+        {
+          "id": "steam-archive-dec-24-2026-1798214618772-7ycqjv",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/steam-archive-dec-24-2026-1798214618772-7ycqjv.jpg",
+          "original": "/originals/steam-archive-dec-24-2026-1798214618772-7ycqjv.jpg"
+        }
+      ]
     }
   ]
 }
