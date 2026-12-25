@@ -53,18 +53,48 @@
       <button class="primary">Enter archive</button>
     </form>
   </dialog>
-  <dialog id="admin-dialog">
-    <form id="admin-form">
-      <button type="button" id="admin-close" class="close">Close</button>
-      <h2>New project</h2>
-      <label>Title<input name="title" required></label>
-      <label>Date<input name="date"></label>
-      <label>Category<input name="category"></label>
-      <label>Short description<textarea name="description"></textarea></label>
-      <label>Project story<textarea name="story"></textarea></label>
-      <label>Cover image URL<input name="cover" placeholder="/images/midnight-lines.svg"></label>
-      <button class="primary">Save project</button>
-    </form>
+  <dialog id="admin-dialog" class="admin-dialog">
+    <div class="admin-shell">
+      <header class="admin-header">
+        <div><p class="eyebrow">Owner dashboard</p><h2>Projects</h2></div>
+        <button type="button" id="admin-close" class="close">Close</button>
+      </header>
+      <aside class="project-slots">
+        <button id="new-project" class="new-project" type="button" aria-label="Create project"><span>+</span>New project</button>
+        <div id="admin-project-list"></div>
+      </aside>
+      <form id="admin-form" class="project-editor">
+        <input type="hidden" name="id">
+        <section class="title-section">
+          <label for="project-title">Project title</label>
+          <input id="project-title" name="title" required placeholder="Untitled project">
+        </section>
+        <section class="cover-section">
+          <p class="field-label">Cover image</p>
+          <label class="cover-holder" for="cover-file">
+            <img id="cover-preview" alt="">
+            <span id="cover-placeholder">Choose cover image</span>
+          </label>
+          <input id="cover-file" name="coverFile" type="file" accept="image/*" hidden>
+        </section>
+        <section class="photos-section">
+          <div class="photos-heading"><p class="field-label">Project photographs</p><label class="add-photos" for="photo-files">+ Add multiple photographs</label></div>
+          <input id="photo-files" name="photos" type="file" accept="image/*" multiple hidden>
+          <div id="photo-selection" class="photo-selection">No photographs selected</div>
+        </section>
+        <section class="description-section">
+          <label for="project-description">Short project description</label>
+          <textarea id="project-description" name="description" placeholder="A concise introduction to this collection"></textarea>
+        </section>
+        <details class="project-details">
+          <summary>More project details</summary>
+          <label>Date<input name="date"></label>
+          <label>Category<input name="category"></label>
+          <label>Project story<textarea name="story"></textarea></label>
+        </details>
+        <div class="editor-actions"><button type="submit" class="primary">Save project</button><span id="admin-status" role="status"></span></div>
+      </form>
+    </div>
   </dialog>
   <script src="/app.js"></script>
 </body>

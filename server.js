@@ -95,6 +95,24 @@ app.delete("/api/projects/:id", requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post("/api/upload-cover", requireAdmin, upload.single("cover"), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "No cover image supplied" });
+  const projectId = String(req.body.projectId || "untitled").replace(/[^a-z0-9-_]/g, "");
+  const archive = readArchive();
+  const project = archive.projects.find(p => p.id === projectId);
+  if (!project) return res.status(404).json({ error: "Project not found" });
+  const ext = path.extname(req.file.originalname).toLowerCase() || ".jpg";
+  const filename = `${projectId}-cover${ext}`;
+  const filePath = path.join(root, "public", "optimized", filename);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  await sharp(req.file.buffer).rotate().resize({ width: 2400, withoutEnlargement: true }).jpeg({ quality: 86 }).toFile(filePath);
+  project.cover = `/optimized/${filename}`;
+  writeArchive(archive);
+  await commitGitHubFile(`optimized/${filename}`, fs.readFileSync(filePath), `Upload cover for ${project.title}`).catch(console.error);
+  await commitGitHubFile("data/archive.json", JSON.stringify(archive, null, 2), `Update cover for ${project.title}`).catch(console.error);
+  res.json({ cover: project.cover });
+});
+
 app.post("/api/upload", requireAdmin, upload.array("photos", 20), async (req, res) => {
   if (!req.files?.length) return res.status(400).json({ error: "No photographs supplied" });
   const projectId = String(req.body.projectId || "untitled").replace(/[^a-z0-9-_]/g, "");
