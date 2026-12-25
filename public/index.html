@@ -20,12 +20,12 @@
   </header>
   <main id="top">
     <section class="hero">
-      <p class="eyebrow">Personal photographic archive · 2018—</p>
       <h1>Observations of motion,<br>machines &amp; imagined worlds.</h1>
-      <p class="intro">A private collection opened to the public — documenting automotive studies, game photography and future real-world journeys.</p>
+      <p class="intro">A personal photographic archive documenting automotive studies, game photography and real-world journeys.</p>
+      <a class="hero-link" href="#projects">View selected work <span aria-hidden="true">↓</span></a>
     </section>
     <section id="projects" class="section">
-      <div class="section-heading"><h2>Featured projects</h2><span id="project-count"></span></div>
+      <div class="section-heading"><h2>Selected projects</h2><span id="project-count"></span></div>
       <div class="toolbar">
         <label class="search"><span>Search</span><input id="search" type="search" placeholder="Title, place or category"></label>
         <div id="filters" class="filters" aria-label="Category filters"></div>
@@ -37,13 +37,15 @@
       <div id="photo-grid" class="photo-grid"></div>
     </section>
     <section id="about" class="about">
-      <p class="eyebrow">About the archive</p>
-      <p>This is not a feed. It is an evolving binder of the work, experiments and stories behind the photographs — one collection at a time.</p>
+        <p class="eyebrow">About the archive</p>
+        <p>An evolving record of motion, machines, imagined worlds and observed places.</p>
     </section>
   </main>
   <dialog id="lightbox" aria-label="Photograph viewer">
     <button id="lightbox-close" class="close" aria-label="Close">Close</button>
     <p id="lightbox-status" class="lightbox-status" role="status"></p>
+    <button id="lightbox-prev" class="lightbox-nav lightbox-prev" type="button" aria-label="Previous photograph">←</button>
+    <button id="lightbox-next" class="lightbox-nav lightbox-next" type="button" aria-label="Next photograph">→</button>
     <img id="lightbox-image" alt="">
     <div class="lightbox-meta"><p class="eyebrow">Project <a id="lightbox-project"></a></p><h2 id="lightbox-title"></h2><p id="lightbox-description"></p><p id="lightbox-location"></p><a id="download" download>Download original</a></div>
   </dialog>
@@ -84,6 +86,7 @@
         <section class="photos-section">
           <div class="photos-heading"><p class="field-label">Project photographs</p><label class="add-photos" for="photo-files">+ Add multiple photographs</label></div>
           <input id="photo-files" name="photos" type="file" accept="image/*" multiple hidden>
+          <div id="existing-photo-selection" class="existing-photo-selection"></div>
           <div id="photo-selection" class="photo-selection">No photographs selected</div>
         </section>
         <section class="description-section">

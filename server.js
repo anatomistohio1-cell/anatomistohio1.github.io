@@ -138,6 +138,34 @@ app.delete("/api/projects/:id", requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.delete("/api/projects/:projectId/photos/:photoId", requireAdmin, (req, res) => {
+  const archive = readArchive();
+  const project = archive.projects.find(p => p.id === req.params.projectId);
+  if (!project) return res.status(404).json({ error: "Project not found" });
+  const photo = (project.photos || []).find(p => p.id === req.params.photoId);
+  if (!photo) return res.status(404).json({ error: "Photograph not found" });
+
+  const removePublicUrl = url => {
+    if (!url?.startsWith("/")) return;
+    const file = path.join(root, "public", url.replace(/^\/+/, ""));
+    if (file.startsWith(path.join(root, "public")) && fs.existsSync(file)) fs.unlinkSync(file);
+  };
+  const removeOriginalUrl = url => {
+    if (!url?.startsWith("/originals/")) return;
+    const file = path.join(root, "storage", "originals", path.basename(url));
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+  };
+  removePublicUrl(photo.display);
+  removeOriginalUrl(photo.original);
+  project.photos = (project.photos || []).filter(p => p.id !== req.params.photoId);
+  writeArchive(archive);
+
+  if (photo.display) deleteGitHubFile(photo.display.replace(/^\/optimized\//, "optimized/"), `Delete photograph ${photo.title}`).catch(console.error);
+  if (photo.original) deleteGitHubFile(photo.original.replace(/^\/originals\//, "originals/"), `Delete original ${photo.title}`).catch(console.error);
+  commitGitHubFile("data/archive.json", JSON.stringify(archive, null, 2), `Delete photograph ${photo.title}`).catch(console.error);
+  res.json({ ok: true, photoId: photo.id });
+});
+
 app.post("/api/upload-cover", requireAdmin, upload.single("cover"), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No cover image supplied" });
   const projectId = String(req.body.projectId || "untitled").replace(/[^a-z0-9-_]/g, "");
@@ -175,7 +203,7 @@ app.post("/api/upload", requireAdmin, upload.array("photos", 20), async (req, re
     await sharp(file.buffer).rotate().resize({ width: 2400, withoutEnlargement: true }).jpeg({ quality: 86 }).toFile(displayPath);
     await commitGitHubFile(`originals/${base}${ext}`, file.buffer, `Upload original ${file.originalname}`).catch(console.error);
     await commitGitHubFile(`optimized/${base}.jpg`, fs.readFileSync(displayPath), `Upload optimized ${file.originalname}`).catch(console.error);
-    saved.push({ id: base, title: path.parse(file.originalname).name, description: "", location: "", notes: "", display: `/optimized/${base}.jpg`, original: `/originals/${base}${ext}` });
+    saved.push({ id: base, title: "", description: "", location: "", notes: "", display: `/optimized/${base}.jpg`, original: `/originals/${base}${ext}` });
   }
   project.photos.push(...saved);
   writeArchive(archive);

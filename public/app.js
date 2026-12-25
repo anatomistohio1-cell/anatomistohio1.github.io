@@ -1,5 +1,6 @@
 let archive = { projects: [] };
 let activeCategory = "All";
+let lightboxPhotoId = null;
 
 const projectGrid = document.querySelector("#project-grid");
 const photoGrid = document.querySelector("#photo-grid");
@@ -51,13 +52,13 @@ function render() {
   );
   document.querySelector("#project-count").textContent = `${projects.length.toString().padStart(2,"0")} collections`;
   const imageProjects = projects.filter(p => p.cover || p.photos?.[0]?.display);
-  projectGrid.innerHTML = imageProjects.length ? imageProjects.map(p => {
+  projectGrid.innerHTML = imageProjects.length ? imageProjects.map((p, index) => {
     const image = p.cover || p.photos[0].display;
-    return `<article class="project-card" data-project="${p.id}" tabindex="0">
+    return `<article class="project-card ${index === 0 ? "project-card-primary" : ""}" data-project="${p.id}" tabindex="0">
       <div class="image-shell project-image"><span class="image-status">Loading photograph</span><img src="${image}" alt="${escapeHtml(p.title)} cover" loading="lazy"></div>
       <div class="project-card-meta"><p>${escapeHtml(p.category)}${p.date ? ` · ${escapeHtml(p.date)}` : ""}</p><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.description)}</p></div>
     </article>`;
-  }).join("") : `<div class="archive-state"><p>No published projects</p><span>New collections will appear here when photographs are uploaded.</span></div>`;
+  }).join("") : `<div class="archive-state"><p>Archive index is empty</p><span>Published projects and photographs will appear here as collections are added.</span></div>`;
 
   document.querySelectorAll(".project-card").forEach(card => {
     card.addEventListener("click", () => openProject(card.dataset.project));
@@ -67,9 +68,9 @@ function render() {
   const photos = projects.flatMap(p => p.photos || []).slice(0, 24);
   photoGrid.innerHTML = photos.length ? photos.map(p => `
     <figure class="photo-card" data-id="${p.id}" tabindex="0">
-      <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${p.display}" alt="${escapeHtml(p.title)}" loading="lazy"></div>
-      <figcaption><h3>${escapeHtml(p.title)}</h3>${p.location ? `<p>${escapeHtml(p.location)}</p>` : ""}</figcaption>
-    </figure>`).join("") : `<div class="archive-state"><p>No photographs published</p><span>Recent photographs will appear here as collections are added.</span></div>`;
+      <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${p.display}" alt="${escapeHtml(publicPhotoTitle(p) || "Photograph")}" loading="lazy"></div>
+      ${p.location ? `<figcaption><p>${escapeHtml(p.location)}</p></figcaption>` : ""}
+    </figure>`).join("") : `<div class="archive-state"><p>No photographs published</p><span>Recent photographs will appear here with the next published collection.</span></div>`;
   document.querySelectorAll(".photo-card").forEach(card => {
     const open = () => openPhoto(card.dataset.id);
     card.addEventListener("click", open);
@@ -101,9 +102,18 @@ function findPhoto(id) {
   return null;
 }
 
+function publicPhotoTitle(photo) {
+  const title = String(photo?.title || "").trim();
+  if (!title) return "";
+  if (/\.(jpe?g|png|gif|webp|tiff?|heic)$/i.test(title)) return "";
+  if (/^\d{6,}[_-]?\d*$/i.test(title) || /^\d{8}[t_-]?\d{6}/i.test(title)) return "";
+  return title;
+}
+
 function openPhoto(id) {
   const match = findPhoto(id);
   if (!match) return;
+  lightboxPhotoId = id;
   const { photo, project } = match;
   const image = document.querySelector("#lightbox-image");
   const status = document.querySelector("#lightbox-status");
@@ -112,8 +122,10 @@ function openPhoto(id) {
   image.onload = () => { image.classList.add("is-loaded"); status.textContent = ""; };
   image.onerror = () => { status.textContent = "Photograph unavailable"; };
   image.src = photo.display;
-  image.alt = photo.title;
-  document.querySelector("#lightbox-title").textContent = photo.title;
+  const title = publicPhotoTitle(photo);
+  image.alt = title || "Photograph";
+  document.querySelector("#lightbox-title").textContent = title;
+  document.querySelector("#lightbox-title").hidden = !title;
   document.querySelector("#lightbox-description").textContent = photo.description || "";
   document.querySelector("#lightbox-location").textContent = [photo.location, photo.notes].filter(Boolean).join(" · ");
   document.querySelector("#lightbox-project").textContent = project.title;
@@ -122,6 +134,18 @@ function openPhoto(id) {
   download.href = photo.original || photo.display;
   document.querySelector("#lightbox").showModal();
   if (!location.pathname.startsWith("/photos/")) history.pushState({ photo:id }, "", `/photos/${id}`);
+}
+
+function archivePhotos() {
+  return archive.projects.flatMap(project => (project.photos || []).map(photo => ({ photo, project })));
+}
+
+function moveLightbox(direction) {
+  const photos = archivePhotos();
+  const index = photos.findIndex(item => item.photo.id === lightboxPhotoId);
+  if (index < 0 || !photos.length) return;
+  const next = (index + direction + photos.length) % photos.length;
+  openPhoto(photos[next].photo.id);
 }
 
 function openProject(id) {
@@ -146,8 +170,8 @@ function renderProjectPage(project) {
       <section class="project-photographs">
         ${photos.length ? photos.map(photo => `
           <figure class="project-photo" data-id="${photo.id}" tabindex="0">
-            <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${photo.display}" alt="${escapeHtml(photo.title)}"></div>
-            <figcaption><h2>${escapeHtml(photo.title)}</h2>${photo.description ? `<p>${escapeHtml(photo.description)}</p>` : ""}${photo.location ? `<p>${escapeHtml(photo.location)}</p>` : ""}<button type="button" class="text-download" data-download="${photo.id}">Download original</button></figcaption>
+            <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${photo.display}" alt="${escapeHtml(publicPhotoTitle(photo) || "Photograph")}"></div>
+            <figcaption>${publicPhotoTitle(photo) ? `<h2>${escapeHtml(publicPhotoTitle(photo))}</h2>` : ""}${photo.description ? `<p>${escapeHtml(photo.description)}</p>` : ""}${photo.location ? `<p>${escapeHtml(photo.location)}</p>` : ""}<button type="button" class="text-download" data-download="${photo.id}">Download original</button></figcaption>
           </figure>`).join("") : `<div class="archive-state"><p>No photographs in this project</p></div>`}
       </section>
     </article>`;
@@ -176,6 +200,12 @@ function escapeHtml(value = "") {
 
 document.querySelector("#search").addEventListener("input", render);
 document.querySelector("#lightbox-close").addEventListener("click", () => document.querySelector("#lightbox").close());
+document.querySelector("#lightbox-prev").addEventListener("click", () => moveLightbox(-1));
+document.querySelector("#lightbox-next").addEventListener("click", () => moveLightbox(1));
+document.querySelector("#lightbox").addEventListener("keydown", event => {
+  if (event.key === "ArrowLeft") moveLightbox(-1);
+  if (event.key === "ArrowRight") moveLightbox(1);
+});
 document.querySelector(".menu-button").addEventListener("click", e => {
   const nav = document.querySelector("nav");
   nav.classList.toggle("open");
@@ -205,7 +235,35 @@ function resetProjectEditor() {
   document.querySelector("#cover-preview").removeAttribute("src");
   document.querySelector("#cover-placeholder").textContent = "Choose cover image";
   document.querySelector("#photo-selection").textContent = "No photographs selected";
+  document.querySelector("#existing-photo-selection").innerHTML = "";
   document.querySelector("#admin-status").textContent = "";
+}
+
+function renderExistingPhotos(projectId) {
+  const project = archive.projects.find(p => p.id === projectId);
+  const container = document.querySelector("#existing-photo-selection");
+  if (!project?.photos?.length) {
+    container.innerHTML = "";
+    return;
+  }
+  container.innerHTML = project.photos.map(photo =>
+    `<div class="admin-photo-row">
+      <img src="${escapeHtml(photo.display)}" alt="">
+      <footer><span>${escapeHtml(photo.title || "Untitled photograph")}</span><button type="button" class="delete-photo" data-delete-photo="${escapeHtml(photo.id)}" aria-label="Delete ${escapeHtml(photo.title || "photograph")}">×</button></footer>
+    </div>`
+  ).join("");
+  container.querySelectorAll("[data-delete-photo]").forEach(button => button.addEventListener("click", async () => {
+    const photo = project.photos.find(p => p.id === button.dataset.deletePhoto);
+    if (!photo || !window.confirm(`Delete “${photo.title || "this photograph"}”? This removes the photograph and original file.`)) return;
+    const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/photos/${encodeURIComponent(photo.id)}`, { method:"DELETE" });
+    if (!response.ok) {
+      document.querySelector("#admin-status").textContent = "Could not delete photograph";
+      return;
+    }
+    await loadArchive();
+    renderAdminProjects();
+    renderExistingPhotos(projectId);
+  }));
 }
 
 function renderAdminProjects() {
@@ -226,6 +284,7 @@ function renderAdminProjects() {
     form.elements.description.value = project.description || "";
     form.elements.story.value = project.story || "";
     if (project.cover) { document.querySelector("#cover-preview").src = project.cover; document.querySelector("#cover-preview").classList.add("visible"); document.querySelector("#cover-placeholder").textContent = ""; }
+    renderExistingPhotos(project.id);
   }));
   document.querySelectorAll("[data-delete-project]").forEach(button => button.addEventListener("click", async () => {
     const project = archive.projects.find(p => p.id === button.dataset.deleteProject);
