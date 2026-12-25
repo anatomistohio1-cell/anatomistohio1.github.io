@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="THE ARCHIVE — a personal photography collection documenting automotive, game and real-world photography.">
+  <title>THE ARCHIVE — Photography</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="THE ARCHIVE home">THE ARCHIVE</a>
+    <button class="menu-button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav id="main-nav" aria-label="Main navigation">
+      <a href="#top">Home</a><a href="#projects">Projects</a><a href="#gallery">Gallery</a><a href="#about">About</a>
+    </nav>
+  </header>
+  <main id="top">
+    <section class="hero">
+      <p class="eyebrow">Personal photographic archive · 2018—</p>
+      <h1>Observations of motion,<br>machines &amp; imagined worlds.</h1>
+      <p class="intro">A private collection opened to the public — documenting automotive studies, game photography and future real-world journeys.</p>
+    </section>
+    <section id="projects" class="section">
+      <div class="section-heading"><h2>Featured projects</h2><span id="project-count"></span></div>
+      <div class="toolbar">
+        <label class="search"><span>Search</span><input id="search" type="search" placeholder="Title, place or category"></label>
+        <div id="filters" class="filters" aria-label="Category filters"></div>
+      </div>
+      <div id="project-grid" class="project-grid"></div>
+    </section>
+    <section id="gallery" class="section">
+      <div class="section-heading"><h2>Recent photographs</h2></div>
+      <div id="photo-grid" class="photo-grid"></div>
+    </section>
+    <section id="about" class="about">
+      <p class="eyebrow">About the archive</p>
+      <p>This is not a feed. It is an evolving binder of the work, experiments and stories behind the photographs — one collection at a time.</p>
+    </section>
+  </main>
+  <dialog id="lightbox" aria-label="Photograph viewer">
+    <button id="lightbox-close" class="close" aria-label="Close">Close</button>
+    <img id="lightbox-image" alt="">
+    <div class="lightbox-meta"><h2 id="lightbox-title"></h2><p id="lightbox-description"></p><p id="lightbox-location"></p><a id="download" download>Download original</a></div>
+  </dialog>
+  <footer><span>THE ARCHIVE</span><button id="admin-toggle">Owner login</button></footer>
+  <dialog id="login-dialog">
+    <form id="login-form">
+      <button type="button" id="login-close" class="close">Close</button>
+      <h2>Owner access</h2>
+      <label>Password<input name="password" type="password" required></label>
+      <p id="login-error" role="alert"></p>
+      <button class="primary">Enter archive</button>
+    </form>
+  </dialog>
+  <dialog id="admin-dialog">
+    <form id="admin-form">
+      <button type="button" id="admin-close" class="close">Close</button>
+      <h2>New project</h2>
+      <label>Title<input name="title" required></label>
+      <label>Date<input name="date"></label>
+      <label>Category<input name="category"></label>
+      <label>Short description<textarea name="description"></textarea></label>
+      <label>Project story<textarea name="story"></textarea></label>
+      <label>Cover image URL<input name="cover" placeholder="/images/midnight-lines.svg"></label>
+      <button class="primary">Save project</button>
+    </form>
+  </dialog>
+  <script src="/app.js"></script>
+</body>
+</html>

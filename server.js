@@ -1,0 +1,139 @@
+require("dotenv").config();
+const express = require("express");
+const session = require("express-session");
+const multer = require("multer");
+const sharp = require("sharp");
+const fs = require("fs");
+const path = require("path");
+
+const app = express();
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
+const root = __dirname;
+const dataPath = path.join(root, "data", "archive.json");
+
+app.disable("x-powered-by");
+app.use(express.json({ limit: "2mb" }));
+app.use(session({
+  secret: process.env.SESSION_SECRET || "development-only-change-me",
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" }
+}));
+
+function readArchive() {
+  return JSON.parse(fs.readFileSync(dataPath, "utf8"));
+}
+
+function writeArchive(data) {
+  fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
+}
+
+function requireAdmin(req, res, next) {
+  if (req.session.admin) return next();
+  res.status(401).json({ error: "Unauthorized" });
+}
+
+async function githubRequest(url, options = {}) {
+  const token = process.env.GITHUB_TOKEN;
+  if (!token) throw new Error("GitHub is not configured");
+  const response = await fetch(url, {
+    ...options,
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(options.headers || {}) }
+  });
+  if (!response.ok) throw new Error(`GitHub API ${response.status}: ${await response.text()}`);
+  return response;
+}
+
+async function commitGitHubFile(repoPath, content, message) {
+  if (!process.env.GITHUB_TOKEN) return;
+  const owner = process.env.GITHUB_OWNER;
+  const repo = process.env.GITHUB_REPO;
+  const branch = process.env.GITHUB_BRANCH || "main";
+  const api = `https://api.github.com/repos/${owner}/${repo}/contents/${repoPath}`;
+  let sha;
+  try {
+    const current = await githubRequest(`${api}?ref=${encodeURIComponent(branch)}`).then(r => r.json());
+    sha = current.sha;
+  } catch {}
+  await githubRequest(api, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, content: Buffer.isBuffer(content) ? content.toString("base64") : Buffer.from(content).toString("base64"), branch, ...(sha ? { sha } : {}) })
+  });
+}
+
+app.post("/api/login", (req, res) => {
+  if (!process.env.ADMIN_PASSWORD) return res.status(503).json({ error: "Admin password is not configured" });
+  if (req.body.password !== process.env.ADMIN_PASSWORD) return res.status(401).json({ error: "Incorrect password" });
+  req.session.admin = true;
+  res.json({ ok: true });
+});
+
+app.post("/api/logout", (req, res) => req.session.destroy(() => res.json({ ok: true })));
+app.get("/api/session", (req, res) => res.json({ admin: Boolean(req.session.admin) }));
+app.get("/api/archive", (req, res) => res.json(readArchive()));
+
+app.put("/api/projects", requireAdmin, (req, res) => {
+  const archive = readArchive();
+  const incoming = req.body;
+  if (!incoming.title) return res.status(400).json({ error: "Title is required" });
+  const id = incoming.id || incoming.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const existing = archive.projects.findIndex(p => p.id === id);
+  const project = { id, title: incoming.title, date: incoming.date || "", category: incoming.category || "", description: incoming.description || "", story: incoming.story || "", cover: incoming.cover || "", photos: incoming.photos || [] };
+  if (existing >= 0) archive.projects[existing] = project;
+  else archive.projects.push(project);
+  writeArchive(archive);
+  commitGitHubFile("data/archive.json", JSON.stringify(archive, null, 2), `Update archive project ${project.title}`).catch(console.error);
+  res.json(project);
+});
+
+app.delete("/api/projects/:id", requireAdmin, (req, res) => {
+  const archive = readArchive();
+  archive.projects = archive.projects.filter(p => p.id !== req.params.id);
+  writeArchive(archive);
+  commitGitHubFile("data/archive.json", JSON.stringify(archive, null, 2), "Delete archive project").catch(console.error);
+  res.json({ ok: true });
+});
+
+app.post("/api/upload", requireAdmin, upload.array("photos", 20), async (req, res) => {
+  if (!req.files?.length) return res.status(400).json({ error: "No photographs supplied" });
+  const projectId = String(req.body.projectId || "untitled").replace(/[^a-z0-9-_]/g, "");
+  const archive = readArchive();
+  const project = archive.projects.find(p => p.id === projectId);
+  if (!project) return res.status(404).json({ error: "Project not found" });
+  const saved = [];
+  for (const file of req.files) {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const ext = (path.extname(file.originalname).toLowerCase() || ".jpg");
+    const base = `${projectId}-${id}`;
+    const originalPath = path.join(root, "storage", "originals", `${base}${ext}`);
+    const displayPath = path.join(root, "public", "optimized", `${base}.jpg`);
+    fs.mkdirSync(path.dirname(originalPath), { recursive: true });
+    fs.mkdirSync(path.dirname(displayPath), { recursive: true });
+    fs.writeFileSync(originalPath, file.buffer);
+    await sharp(file.buffer).rotate().resize({ width: 2400, withoutEnlargement: true }).jpeg({ quality: 86 }).toFile(displayPath);
+    await commitGitHubFile(`originals/${base}${ext}`, file.buffer, `Upload original ${file.originalname}`).catch(console.error);
+    await commitGitHubFile(`optimized/${base}.jpg`, fs.readFileSync(displayPath), `Upload optimized ${file.originalname}`).catch(console.error);
+    saved.push({ id: base, title: path.parse(file.originalname).name, description: "", location: "", notes: "", display: `/optimized/${base}.jpg`, original: `/originals/${base}${ext}` });
+  }
+  project.photos.push(...saved);
+  writeArchive(archive);
+  await commitGitHubFile("data/archive.json", JSON.stringify(archive, null, 2), `Update photographs for ${project.title}`).catch(console.error);
+  res.status(201).json(saved);
+});
+
+app.get("/originals/:filename", (req, res, next) => {
+  const filename = path.basename(req.params.filename);
+  const file = path.join(root, "storage", "originals", filename);
+  if (!fs.existsSync(file)) return next();
+  res.download(file);
+});
+app.use(express.static(path.join(root, "public"), { extensions: ["html"] }));
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api/")) return next();
+  res.sendFile(path.join(root, "public", "index.html"));
+});
+app.use((req, res) => res.status(404).json({ error: "Not found" }));
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`THE ARCHIVE listening on http://localhost:${port}`));
