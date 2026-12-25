@@ -38,7 +38,17 @@
       "description": "temporary",
       "story": "",
       "cover": "",
-      "photos": []
+      "photos": [
+        {
+          "id": "netlify-image-test-3-1798212087160-epi6m9",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/netlify-image-test-3-1798212087160-epi6m9.png",
+          "original": "/originals/netlify-image-test-3-1798212087160-epi6m9.png"
+        }
+      ]
     }
   ]
 }
