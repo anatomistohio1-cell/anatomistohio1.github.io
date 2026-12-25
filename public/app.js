@@ -5,6 +5,14 @@ let lightboxPhotoId = null;
 const projectGrid = document.querySelector("#project-grid");
 const photoGrid = document.querySelector("#photo-grid");
 
+function mediaUrl(url) {
+  if (!url) return "";
+  if (url.startsWith("/optimized/") || url.startsWith("/originals/")) {
+    return `/.netlify/functions/media${url}`;
+  }
+  return url;
+}
+
 async function loadArchive() {
   try {
     const response = await fetch("/api/archive");
@@ -53,7 +61,7 @@ function render() {
   document.querySelector("#project-count").textContent = `${projects.length.toString().padStart(2,"0")} collections`;
   const imageProjects = projects.filter(p => p.cover || p.photos?.[0]?.display);
   projectGrid.innerHTML = imageProjects.length ? imageProjects.map((p, index) => {
-    const image = p.cover || p.photos[0].display;
+    const image = mediaUrl(p.cover || p.photos[0].display);
     return `<article class="project-card ${index === 0 ? "project-card-primary" : ""}" data-project="${p.id}" tabindex="0">
       <div class="image-shell project-image"><span class="image-status">Loading photograph</span><img src="${image}" alt="${escapeHtml(p.title)} cover" loading="lazy"></div>
       <div class="project-card-meta"><p>${escapeHtml(p.category)}${p.date ? ` · ${escapeHtml(p.date)}` : ""}</p><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.description)}</p></div>
@@ -68,7 +76,7 @@ function render() {
   const photos = projects.flatMap(p => p.photos || []).slice(0, 24);
   photoGrid.innerHTML = photos.length ? photos.map(p => `
     <figure class="photo-card" data-id="${p.id}" tabindex="0">
-      <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${p.display}" alt="${escapeHtml(publicPhotoTitle(p) || "Photograph")}" loading="lazy"></div>
+      <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${mediaUrl(p.display)}" alt="${escapeHtml(publicPhotoTitle(p) || "Photograph")}" loading="lazy"></div>
       ${p.location ? `<figcaption><p>${escapeHtml(p.location)}</p></figcaption>` : ""}
     </figure>`).join("") : `<div class="archive-state"><p>No photographs published</p><span>Recent photographs will appear here with the next published collection.</span></div>`;
   document.querySelectorAll(".photo-card").forEach(card => {
@@ -121,7 +129,7 @@ function openPhoto(id) {
   image.classList.remove("is-loaded");
   image.onload = () => { image.classList.add("is-loaded"); status.textContent = ""; };
   image.onerror = () => { status.textContent = "Photograph unavailable"; };
-  image.src = photo.display;
+  image.src = mediaUrl(photo.display);
   const title = publicPhotoTitle(photo);
   image.alt = title || "Photograph";
   document.querySelector("#lightbox-title").textContent = title;
@@ -131,7 +139,7 @@ function openPhoto(id) {
   document.querySelector("#lightbox-project").textContent = project.title;
   document.querySelector("#lightbox-project").href = `/projects/${project.id}`;
   const download = document.querySelector("#download");
-  download.href = photo.original || photo.display;
+  download.href = mediaUrl(photo.original || photo.display);
   document.querySelector("#lightbox").showModal();
   if (!location.pathname.startsWith("/photos/")) history.pushState({ photo:id }, "", `/photos/${id}`);
 }
@@ -165,12 +173,12 @@ function renderProjectPage(project) {
         <h1>${escapeHtml(project.title)}</h1>
         <p>${escapeHtml(project.description)}</p>
       </header>
-      ${project.cover ? `<div class="image-shell project-cover-shell"><span class="image-status">Loading photograph</span><img class="project-cover" src="${project.cover}" alt="${escapeHtml(project.title)} cover"></div>` : ""}
+      ${project.cover ? `<div class="image-shell project-cover-shell"><span class="image-status">Loading photograph</span><img class="project-cover" src="${mediaUrl(project.cover)}" alt="${escapeHtml(project.title)} cover"></div>` : ""}
       ${project.story ? `<section class="project-story"><p class="eyebrow">Project story</p><p>${escapeHtml(project.story)}</p></section>` : ""}
       <section class="project-photographs">
         ${photos.length ? photos.map(photo => `
           <figure class="project-photo" data-id="${photo.id}" tabindex="0">
-            <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${photo.display}" alt="${escapeHtml(publicPhotoTitle(photo) || "Photograph")}"></div>
+            <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${mediaUrl(photo.display)}" alt="${escapeHtml(publicPhotoTitle(photo) || "Photograph")}"></div>
             <figcaption>${publicPhotoTitle(photo) ? `<h2>${escapeHtml(publicPhotoTitle(photo))}</h2>` : ""}${photo.description ? `<p>${escapeHtml(photo.description)}</p>` : ""}${photo.location ? `<p>${escapeHtml(photo.location)}</p>` : ""}<button type="button" class="text-download" data-download="${photo.id}">Download original</button></figcaption>
           </figure>`).join("") : `<div class="archive-state"><p>No photographs in this project</p></div>`}
       </section>
@@ -183,7 +191,7 @@ function renderProjectPage(project) {
   document.querySelectorAll("[data-download]").forEach(button => button.addEventListener("click", event => {
     event.stopPropagation();
     const match = findPhoto(button.dataset.download);
-    if (match) window.location.assign(match.photo.original || match.photo.display);
+    if (match) window.location.assign(mediaUrl(match.photo.original || match.photo.display));
   }));
   document.querySelector(".project-back").addEventListener("click", event => { event.preventDefault(); history.pushState({}, "", "/"); location.reload(); });
   prepareImageStates();
@@ -248,7 +256,7 @@ function renderExistingPhotos(projectId) {
   }
   container.innerHTML = project.photos.map(photo =>
     `<div class="admin-photo-row">
-      <img src="${escapeHtml(photo.display)}" alt="">
+      <img src="${mediaUrl(escapeHtml(photo.display))}" alt="">
       <footer><span>${escapeHtml(photo.title || "Untitled photograph")}</span><button type="button" class="delete-photo" data-delete-photo="${escapeHtml(photo.id)}" aria-label="Delete ${escapeHtml(photo.title || "photograph")}">×</button></footer>
     </div>`
   ).join("");
@@ -283,7 +291,7 @@ function renderAdminProjects() {
     form.elements.category.value = project.category || "";
     form.elements.description.value = project.description || "";
     form.elements.story.value = project.story || "";
-    if (project.cover) { document.querySelector("#cover-preview").src = project.cover; document.querySelector("#cover-preview").classList.add("visible"); document.querySelector("#cover-placeholder").textContent = ""; }
+    if (project.cover) { document.querySelector("#cover-preview").src = mediaUrl(project.cover); document.querySelector("#cover-preview").classList.add("visible"); document.querySelector("#cover-placeholder").textContent = ""; }
     renderExistingPhotos(project.id);
   }));
   document.querySelectorAll("[data-delete-project]").forEach(button => button.addEventListener("click", async () => {
