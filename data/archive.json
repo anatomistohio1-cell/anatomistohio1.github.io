@@ -1,14 +1,3 @@
 {
-  "projects": [
-    {
-      "id": "pat-live-test",
-      "title": "PAT live test",
-      "date": "",
-      "category": "",
-      "description": "test",
-      "story": "",
-      "cover": "",
-      "photos": []
-    }
-  ]
+  "projects": []
 }
