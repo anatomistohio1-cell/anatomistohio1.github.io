@@ -11,26 +11,6 @@
       "photos": []
     },
     {
-      "id": "netlify-image-test-final",
-      "title": "Netlify image test final",
-      "date": "",
-      "category": "",
-      "description": "temporary",
-      "story": "",
-      "cover": "",
-      "photos": [
-        {
-          "id": "netlify-image-test-final-1798212666963-jttow4",
-          "title": "",
-          "description": "",
-          "location": "",
-          "notes": "",
-          "display": "/optimized/netlify-image-test-final-1798212666963-jttow4.png",
-          "original": "/originals/netlify-image-test-final-1798212666963-jttow4.png"
-        }
-      ]
-    },
-    {
       "id": "report-upload-test",
       "title": "Report upload test",
       "date": "",
