@@ -1,24 +1,3 @@
 {
-  "projects": [
-    {
-      "id": "midnight-lines",
-      "title": "Midnight Lines",
-      "date": "2025",
-      "category": "Automotive",
-      "description": "Light, speed and stillness found after dark.",
-      "story": "A study of machines and nocturnal architecture, photographed in the hours when reflections become part of the landscape.",
-      "cover": "/images/midnight-lines.svg",
-      "photos": [
-        {
-          "id": "night-arrival",
-          "title": "Night Arrival",
-          "description": "Wet asphalt holding the last of the evening light.",
-          "location": "Industrial District",
-          "notes": "Available light, long exposure.",
-          "display": "/images/midnight-lines.svg",
-          "original": ""
-        }
-      ]
-    }
-  ]
+  "projects": []
 }
