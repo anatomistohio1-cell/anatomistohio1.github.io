@@ -778,7 +778,26 @@
       "description": "",
       "story": "",
       "cover": "/optimized/steam-archive-dec-22-2026-cover.jpg",
-      "photos": []
+      "photos": [
+        {
+          "id": "steam-archive-dec-22-2026-1798214492487-e2mbdz",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/steam-archive-dec-22-2026-1798214492487-e2mbdz.jpg",
+          "original": "/originals/steam-archive-dec-22-2026-1798214492487-e2mbdz.jpg"
+        },
+        {
+          "id": "steam-archive-dec-22-2026-1798214495085-w8nrwm",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/steam-archive-dec-22-2026-1798214495085-w8nrwm.jpg",
+          "original": "/originals/steam-archive-dec-22-2026-1798214495085-w8nrwm.jpg"
+        }
+      ]
     }
   ]
 }
