@@ -419,7 +419,35 @@
       "description": "",
       "story": "",
       "cover": "/optimized/steam-archive-dec-17-2026-cover.jpg",
-      "photos": []
+      "photos": [
+        {
+          "id": "steam-archive-dec-17-2026-1798214275495-4c1ggn",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/steam-archive-dec-17-2026-1798214275495-4c1ggn.jpg",
+          "original": "/originals/steam-archive-dec-17-2026-1798214275495-4c1ggn.jpg"
+        },
+        {
+          "id": "steam-archive-dec-17-2026-1798214278138-k8gss5",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/steam-archive-dec-17-2026-1798214278138-k8gss5.jpg",
+          "original": "/originals/steam-archive-dec-17-2026-1798214278138-k8gss5.jpg"
+        },
+        {
+          "id": "steam-archive-dec-17-2026-1798214280680-3ly06q",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/steam-archive-dec-17-2026-1798214280680-3ly06q.jpg",
+          "original": "/originals/steam-archive-dec-17-2026-1798214280680-3ly06q.jpg"
+        }
+      ]
     }
   ]
 }
