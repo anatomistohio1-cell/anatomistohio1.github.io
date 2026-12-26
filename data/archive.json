@@ -1001,7 +1001,35 @@
       "story": "",
       "status": "draft",
       "cover": "/optimized/where-winds-meet-attempt-cover.jpg",
-      "photos": []
+      "photos": [
+        {
+          "id": "where-winds-meet-attempt-1798253700337-8ynxxp",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/where-winds-meet-attempt-1798253700337-8ynxxp.jpg",
+          "original": "/originals/where-winds-meet-attempt-1798253700337-8ynxxp.jpg"
+        },
+        {
+          "id": "where-winds-meet-attempt-1798253706059-9j6t38",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/where-winds-meet-attempt-1798253706059-9j6t38.jpg",
+          "original": "/originals/where-winds-meet-attempt-1798253706059-9j6t38.jpg"
+        },
+        {
+          "id": "where-winds-meet-attempt-1798253711566-1r2ntc",
+          "title": "",
+          "description": "",
+          "location": "",
+          "notes": "",
+          "display": "/optimized/where-winds-meet-attempt-1798253711566-1r2ntc.jpg",
+          "original": "/originals/where-winds-meet-attempt-1798253711566-1r2ntc.jpg"
+        }
+      ]
     }
   ]
 }
