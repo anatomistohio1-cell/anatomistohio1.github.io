@@ -7,7 +7,7 @@ const projectGrid = document.querySelector("#project-grid");
 const photoGrid = document.querySelector("#photo-grid");
 
 function appPath(path) {
-  return new URL(String(path || "").replace(/^\\/+/, ""), APP_BASE_URL).pathname;
+  return new URL(String(path || "").replace(/^\/+/, ""), APP_BASE_URL).pathname;
 }
 
 function currentRoute() {
@@ -20,14 +20,14 @@ function currentRoute() {
   const base = APP_BASE_URL.pathname;
   const relative = location.pathname.startsWith(base)
     ? location.pathname.slice(base.length)
-    : location.pathname.replace(/^\\//, "");
+    : location.pathname.replace(/^\//, "");
   return `/${relative}`;
 }
 
 function mediaUrl(url) {
   if (!url) return "";
-  if (/^https?:\\/\\//i.test(url) || url.startsWith("data:")) return url;
-  return new URL(String(url).replace(/^\\.\\//, "").replace(/^\\/+/, ""), APP_BASE_URL).href;
+  if (/^https?:\/\//i.test(url) || url.startsWith("data:")) return url;
+  return new URL(String(url).replace(/^\.\//, "").replace(/^\/+/, ""), APP_BASE_URL).href;
 }
 
 async function loadArchive() {
