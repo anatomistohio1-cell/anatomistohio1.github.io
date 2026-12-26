@@ -43,7 +43,7 @@ jobs:
           const repoPath = "/anatomistohio1.github.io/";
           const base = path.startsWith(repoPath) ? repoPath : "/";
           const route = path.slice(base.length - 1);
-          location.replace(base + "?route=" + encodeURIComponent(route));
+          location.replace(base + "?route=" + encodeURIComponent(route) + "&v=20261226-0316");
           </script>
           EOF
 
