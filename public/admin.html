@@ -458,7 +458,16 @@
       finally { busy=false; $('connect').disabled=false; }
     });
     $('clear-token').addEventListener('click',()=>{sessionStorage.removeItem('archive_gh_token');$('gh-token').value='';report('connection-status','Saved token cleared.','success');});
-    const savedToken=sessionStorage.getItem('archive_gh_token'); if(savedToken)$('gh-token').value=savedToken;
+    let savedToken=sessionStorage.getItem('archive_gh_token');
+    const legacyToken=localStorage.getItem('archive_gh_token');
+    if(legacyToken) {
+      if(!savedToken) {
+        savedToken=legacyToken;
+        sessionStorage.setItem('archive_gh_token',legacyToken);
+      }
+      localStorage.removeItem('archive_gh_token');
+    }
+    if(savedToken)$('gh-token').value=savedToken;
   </script>
 </body>
 </html>
