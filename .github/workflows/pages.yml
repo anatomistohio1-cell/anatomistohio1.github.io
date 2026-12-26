@@ -25,6 +25,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate site source and archive
+        run: |
+          node --check public/app.js
+          node -e 'const fs=require("node:fs");const html=fs.readFileSync("public/admin.html","utf8");const match=html.match(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/i);if(!match)throw new Error("Missing inline admin script");fs.writeFileSync("/tmp/archive-admin-inline-check.js",match[1]);'
+          node --check /tmp/archive-admin-inline-check.js
+          node -e 'const fs=require("node:fs");const archive=JSON.parse(fs.readFileSync("data/archive.json","utf8"));const refs=archive.projects.flatMap(project=>[project.cover,...(project.photos||[]).flatMap(photo=>[photo.display,photo.original])]).filter(Boolean);const missing=refs.filter(path=>!fs.existsSync(path.replace(/^\\/+/, "")));if(missing.length){console.error("Missing media files:",missing);process.exit(1)}console.log("Validated",archive.projects.length,"projects and",refs.length,"media files");'
+
       - name: Assemble static site
         run: |
           mkdir -p _site/api _site/data
