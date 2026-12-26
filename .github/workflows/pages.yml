@@ -35,6 +35,17 @@ jobs:
           cp data/archive.json _site/api/archive
           sed -i 's|href="/|href="./|g; s|src="/|src="./|g' _site/index.html
           sed -i 's|"/api/|"./api/|g; s|"/optimized/|"./optimized/|g; s|"/originals/|"./originals/|g' _site/app.js _site/data/archive.json _site/api/archive
+          cat > _site/404.html <<'EOF'
+          <!doctype html>
+          <meta charset="utf-8">
+          <script>
+          const path = location.pathname;
+          const repoPath = "/anatomistohio1.github.io/";
+          const base = path.startsWith(repoPath) ? repoPath : "/";
+          const route = path.slice(base.length - 1);
+          location.replace(base + "?route=" + encodeURIComponent(route));
+          </script>
+          EOF
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
