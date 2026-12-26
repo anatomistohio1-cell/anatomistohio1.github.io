@@ -240,10 +240,10 @@
     async function makeDisplayImage(file) {
       try {
         const bitmap=await createImageBitmap(file);
-        const scale=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
+        const scale=Math.min(1,1920/Math.max(bitmap.width,bitmap.height));
         const canvas=document.createElement('canvas'); canvas.width=Math.max(1,Math.round(bitmap.width*scale)); canvas.height=Math.max(1,Math.round(bitmap.height*scale));
         const context=canvas.getContext('2d'); context.drawImage(bitmap,0,0,canvas.width,canvas.height); bitmap.close?.();
-        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.84));
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.82));
         if (blob?.type==='image/webp') return {bytes:new Uint8Array(await blob.arrayBuffer()),ext:'.webp'};
       } catch {}
       const originalExt=(file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg').toLowerCase();
@@ -453,12 +453,12 @@
     $('connect').addEventListener('click',async()=>{
       if(busy)return; const {token}=config(); if(!token)return report('connection-status','Paste your GitHub token to connect.','error');
       busy=true; $('connect').disabled=true; report('connection-status','Connectingâ€¦');
-      try { const file=await ghGet(ARCHIVE_PATH); archive=JSON.parse(decodeText(file.content)); if(!Array.isArray(archive.projects))throw new Error('Archive file has an unexpected format.'); localStorage.setItem('archive_gh_token',token); showWorkspace(); report('connection-status','Connected.','success'); }
+      try { const file=await ghGet(ARCHIVE_PATH); archive=JSON.parse(decodeText(file.content)); if(!Array.isArray(archive.projects))throw new Error('Archive file has an unexpected format.'); sessionStorage.setItem('archive_gh_token',token); showWorkspace(); report('connection-status','Connected.','success'); }
       catch(error) { report('connection-status',`Could not connect. ${error.message}`,'error'); }
       finally { busy=false; $('connect').disabled=false; }
     });
-    $('clear-token').addEventListener('click',()=>{localStorage.removeItem('archive_gh_token');$('gh-token').value='';report('connection-status','Saved token cleared.','success');});
-    const savedToken=localStorage.getItem('archive_gh_token'); if(savedToken)$('gh-token').value=savedToken;
+    $('clear-token').addEventListener('click',()=>{sessionStorage.removeItem('archive_gh_token');$('gh-token').value='';report('connection-status','Saved token cleared.','success');});
+    const savedToken=sessionStorage.getItem('archive_gh_token'); if(savedToken)$('gh-token').value=savedToken;
   </script>
 </body>
 </html>
