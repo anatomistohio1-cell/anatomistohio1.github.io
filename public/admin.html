@@ -387,7 +387,7 @@
       try {
         project.cover='';
         await saveArchive(`Remove cover ${project.title}`);
-        await ghDelete(previousCover.replace(/^\\//,''),`Delete cover ${project.title}`);
+        await ghDelete(previousCover.replace(/^\//,''),`Delete cover ${project.title}`);
         report('upload-status','Cover removed.','success');
         openProject(project.id);
       } catch(error) {
@@ -505,7 +505,7 @@
       busy=true;
       try {
         await saveArchive(`Delete photograph from ${project.title}`);
-        const paths=[photo.original,photo.display].filter(Boolean).map(path=>path.replace(/^\\//,''));
+        const paths=[photo.original,photo.display].filter(Boolean).map(path=>path.replace(/^\//,''));
         let failed=0;
         for(const path of [...new Set(paths)]) {
           try { await ghDelete(path,`Delete photograph asset from ${project.title}`); } catch { failed++; }
@@ -530,7 +530,7 @@
       busy=true;
       try {
         await saveArchive(`Delete project ${project.title}`);
-        const paths=[project.cover,...(project.photos||[]).flatMap(photo=>[photo.original,photo.display])].filter(Boolean).map(path=>path.replace(/^\\//,''));
+        const paths=[project.cover,...(project.photos||[]).flatMap(photo=>[photo.original,photo.display])].filter(Boolean).map(path=>path.replace(/^\//,''));
         let failed=0;
         for(const path of [...new Set(paths)]) {
           try { await ghDelete(path,`Delete project asset ${project.title}`); } catch { failed++; }
