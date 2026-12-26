@@ -218,15 +218,18 @@
       if (!response.ok) { let detail=''; try { detail=(await response.json()).message || ''; } catch {} throw new Error(`${response.status}${detail ? `: ${detail}` : ''}`); }
       return response.json();
     }
-    async function commitBatch(files, message) {
+    async function commitBatch(files, message, onFileUploaded = () => {}) {
       if (!files.length) throw new Error('Nothing to save.');
       const branch=config().branch;
       const ref=await gitApi(`git/ref/heads/${branch}`);
       const parentSha=ref.object.sha;
       const parent=await gitApi(`git/commits/${parentSha}`);
+      let completed=0;
       const blobs=await Promise.all(files.map(async file=>{
         const bytes=file.content instanceof Uint8Array ? file.content : new TextEncoder().encode(String(file.content));
         const blob=await gitApi('git/blobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:bytesToBase64(bytes),encoding:'base64'})});
+        completed++;
+        onFileUploaded(completed,files.length,file.path);
         return {path:file.path,mode:'100644',type:'blob',sha:blob.sha};
       }));
       const tree=await gitApi('git/trees',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({base_tree:parent.tree.sha,tree:blobs})});
@@ -369,25 +372,51 @@
     });
     $('upload-photos').addEventListener('click',async () => {
       if(busy)return;
-      const project=selectedProject(), files=queuedPhotos.map(item=>item.file); if (!project) return report('upload-status','Save the project first.','error'); if (!files.length) return report('upload-status','Choose one or more photographs.','error');
-      const tooLarge=files.filter(file=>file.size>MAX_IMAGE_BYTES); if (tooLarge.length) return report('upload-status',`${tooLarge.length} selected image(s) are over 8 MB. Remove them and try again.`,'error');
+      const project=selectedProject(), files=queuedPhotos.map(item=>item.file);
+      if (!project) return report('upload-status','Save the project first.','error');
+      if (!files.length) return report('upload-status','Choose one or more photographs.','error');
+      const tooLarge=files.filter(file=>file.size>MAX_IMAGE_BYTES);
+      if (tooLarge.length) return report('upload-status',`${tooLarge.length} selected image(s) are over 8 MB. Remove them and try again.`,'error');
       busy=true; $('upload-photos').disabled=true;
       try {
-        const nextArchive=JSON.parse(JSON.stringify(archive)), updated=nextArchive.projects.find(item=>item.id===project.id), gitFiles=[];
-        for(let index=0;index<files.length;index++) {
-          const file=files[index], originalExt=(file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg').toLowerCase(), id=`${project.id}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-          report('upload-status',`Preparing ${index+1} of ${files.length}â€¦`);
-          const originalBytes=new Uint8Array(await file.arrayBuffer()), display=await makeDisplayImage(file);
-          const originalPath=`originals/${id}${originalExt}`, displayPath=`optimized/${id}${display.ext}`;
-          gitFiles.push({path:originalPath,content:originalBytes},{path:displayPath,content:display.bytes});
-          updated.photos.push({id,title:'',description:'',location:'',notes:'',display:`/${displayPath}`,original:`/${originalPath}`});
-        }
+        report('upload-status',`Preparing ${files.length} photograph(s) in parallel…`);
+        const prepared=await Promise.all(files.map(async file=>{
+          const [originalBuffer,display]=await Promise.all([file.arrayBuffer(),makeDisplayImage(file)]);
+          const id=`${project.id}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+          const originalExt=(file.name.match(/\\.[a-z0-9]+$/i)?.[0] || '.jpg').toLowerCase();
+          const originalPath=`originals/${id}${originalExt}`;
+          const displayPath=`optimized/${id}${display.ext}`;
+          return {
+            id,
+            originalPath,
+            displayPath,
+            originalBytes:new Uint8Array(originalBuffer),
+            displayBytes:display.bytes,
+            photo:{id,title:'',description:'',location:'',notes:'',display:`/${displayPath}`,original:`/${originalPath}`}
+          };
+        }));
+        const nextArchive=JSON.parse(JSON.stringify(archive));
+        const updated=nextArchive.projects.find(item=>item.id===project.id);
+        updated.photos.push(...prepared.map(item=>item.photo));
+        const gitFiles=prepared.flatMap(item=>[
+          {path:item.originalPath,content:item.originalBytes},
+          {path:item.displayPath,content:item.displayBytes}
+        ]);
         gitFiles.push({path:ARCHIVE_PATH,content:JSON.stringify(nextArchive,null,2)});
-        report('upload-status','Sending photos and archive togetherâ€¦');
-        await commitBatch(gitFiles,`Add ${files.length} photograph(s) to ${project.title}`);
-        archive=nextArchive; clearPhotoQueue(); report('upload-status',`${files.length} photograph(s) uploaded.`,'success'); openProject(project.id);
-      } catch(error) { report('upload-status',`Upload failed. No archive change was saved. ${error.message}`,'error'); }
-      finally { busy=false; $('upload-photos').disabled=false; }
+        report('upload-status',`Uploading ${gitFiles.length} files to GitHub…`);
+        await commitBatch(gitFiles,`Add ${files.length} photograph(s) to ${project.title}`,(done,total)=>{
+          report('upload-status',`Uploaded ${done} of ${total} files; finishing the GitHub commit…`);
+        });
+        archive=nextArchive;
+        clearPhotoQueue();
+        report('upload-status',`${files.length} photograph(s) uploaded.`,'success');
+        openProject(project.id);
+      } catch(error) {
+        report('upload-status',`Upload failed. No archive change was saved. ${error.message}`,'error');
+      } finally {
+        busy=false;
+        $('upload-photos').disabled=false;
+      }
     });
     function editPhoto(id) {
       const photo=selectedProject()?.photos?.find(p=>p.id===id); if(!photo) return;
