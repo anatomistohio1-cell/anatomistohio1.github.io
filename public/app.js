@@ -268,6 +268,14 @@ document.querySelector("#lightbox").addEventListener("keydown", event => {
   if (event.key === "ArrowLeft") moveLightbox(-1);
   if (event.key === "ArrowRight") moveLightbox(1);
 });
+document.querySelectorAll(".brand, nav a[href^=\"#\"]").forEach(link => link.addEventListener("click", event => {
+  if (!document.querySelector(".project-page")) return;
+  event.preventDefault();
+  const hash = link.classList.contains("brand") ? "#top" : link.getAttribute("href");
+  history.pushState({}, "", `${appPath("")}${hash}`);
+  loadArchive().then(() => document.querySelector(hash)?.scrollIntoView({ behavior:"smooth" }));
+}));
+
 document.querySelector(".menu-button").addEventListener("click", e => {
   const nav = document.querySelector("nav");
   nav.classList.toggle("open");
