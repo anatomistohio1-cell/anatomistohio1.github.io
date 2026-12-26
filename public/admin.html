@@ -255,7 +255,7 @@
       const values=(project.photos||[]).map(photo=>{
         const explicit=Date.parse(photo.uploadedAt||'');
         if(Number.isFinite(explicit))return explicit;
-        const found=String(photo.id||'').match(/\\d{13}/)?.[0];
+        const found=String(photo.id||'').match(/\d{13}/)?.[0];
         return found?Number(found):0;
       });
       return Math.max(0,...values);
