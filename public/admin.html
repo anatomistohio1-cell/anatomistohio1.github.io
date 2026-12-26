@@ -210,7 +210,7 @@
       try { file = await ghGet(path); } catch (error) { if (String(error.message).startsWith('404')) return; throw error; }
       await ghRequest(path, { method:'DELETE', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ message, sha:file.sha, branch:config().branch }) });
     }
-    async function saveArchive(message) { await ghPut(ARCHIVE_PATH, JSON.stringify(archive,null,2), message); }
+    async function saveArchive(message) { await commitBatch([{path:ARCHIVE_PATH,content:JSON.stringify(archive,null,2)}],message); }
     async function gitApi(path, options = {}) {
       const { owner, repo, token } = config();
       const encodedPath = path.split('/').map(encodeURIComponent).join('/');
