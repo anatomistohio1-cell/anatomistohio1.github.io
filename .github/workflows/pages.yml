@@ -34,6 +34,7 @@ jobs:
           cp data/archive.json _site/data/archive.json
           cp data/archive.json _site/api/archive
           sed -i 's|href="/|href="./|g; s|src="/|src="./|g' _site/index.html
+          sed -i "s|src=\"./app.js\"|src=\"./app.js?v=${GITHUB_SHA}\"|" _site/index.html
           sed -i 's|"/api/|"./api/|g; s|"/optimized/|"./optimized/|g; s|"/originals/|"./originals/|g' _site/app.js _site/data/archive.json _site/api/archive
           cat > _site/404.html <<'EOF'
           <!doctype html>
@@ -43,7 +44,7 @@ jobs:
           const repoPath = "/anatomistohio1.github.io/";
           const base = path.startsWith(repoPath) ? repoPath : "/";
           const route = path.slice(base.length - 1);
-          location.replace(base + "?route=" + encodeURIComponent(route) + "&v=20261226-0318");
+          location.replace(base + "?route=" + encodeURIComponent(route) + "&v=" + Date.now());
           </script>
           EOF
 
