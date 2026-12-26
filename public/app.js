@@ -56,7 +56,7 @@ function renderFilters() {
 
 function render() {
   const query = document.querySelector("#search").value.trim().toLowerCase();
-  const projects = archive.projects.filter(p =>
+  const projects = archive.projects.slice().reverse().filter(p =>
     (activeCategory === "All" || p.category === activeCategory) &&
     (!query || [p.title, p.category, p.description].join(" ").toLowerCase().includes(query))
   );
