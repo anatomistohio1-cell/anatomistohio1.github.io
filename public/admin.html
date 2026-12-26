@@ -251,9 +251,18 @@
     }
     function selectedProject() { return archive.projects.find(project => project.id === currentId) || null; }
     function showWorkspace() { $('connection-panel').classList.add('hidden'); $('workspace').style.display='block'; renderProjects(); if (selectedProject()) openProject(currentId); else newProject(); }
+    function projectUploadTime(project) {
+      const values=(project.photos||[]).map(photo=>{
+        const explicit=Date.parse(photo.uploadedAt||'');
+        if(Number.isFinite(explicit))return explicit;
+        const found=String(photo.id||'').match(/\\d{13}/)?.[0];
+        return found?Number(found):0;
+      });
+      return Math.max(0,...values);
+    }
     function renderProjects() {
       const query = $('project-search').value.trim().toLowerCase();
-      const projects = archive.projects.slice().reverse().filter(p => `${p.title} ${p.category || ''}`.toLowerCase().includes(query));
+      const projects = archive.projects.map((project,index)=>({project,index,time:projectUploadTime(project)})).sort((a,b)=>b.time-a.time||b.index-a.index).map(item=>item.project).filter(p => `${p.title} ${p.category || ''}`.toLowerCase().includes(query));
       $('project-list').innerHTML = projects.length ? projects.map(project => `<li><button type="button" data-project="${escapeHtml(project.id)}" aria-current="${project.id === currentId}">${escapeHtml(project.title || 'Untitled project')}<small>${escapeHtml(project.category || 'No category')} Â· ${project.status === 'draft' ? 'Draft' : 'Published'} Â· ${(project.photos || []).length} photos</small></button></li>`).join('') : `<li class="empty">${query ? 'No matching projects.' : 'No projects yet. Create the first one.'}</li>`;
       $('project-list').querySelectorAll('[data-project]').forEach(button => button.addEventListener('click', () => openProject(button.dataset.project)));
     }
