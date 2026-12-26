@@ -1,3 +1,4 @@
+const APP_BASE_URL = new URL(".", document.currentScript.src);
 let archive = { projects: [] };
 let activeCategory = "All";
 let lightboxPhotoId = null;
@@ -5,18 +6,33 @@ let lightboxPhotoId = null;
 const projectGrid = document.querySelector("#project-grid");
 const photoGrid = document.querySelector("#photo-grid");
 
+function appPath(path) {
+  return new URL(String(path || "").replace(/^\\/+/, ""), APP_BASE_URL).pathname;
+}
+
+function currentRoute() {
+  const redirected = new URLSearchParams(location.search).get("route");
+  if (redirected) {
+    const route = redirected.startsWith("/") ? redirected : `/${redirected}`;
+    history.replaceState({}, "", appPath(route));
+    return route;
+  }
+  const base = APP_BASE_URL.pathname;
+  const relative = location.pathname.startsWith(base)
+    ? location.pathname.slice(base.length)
+    : location.pathname.replace(/^\\//, "");
+  return `/${relative}`;
+}
+
 function mediaUrl(url) {
   if (!url) return "";
-  if (url.startsWith("./")) return url;
-  if (url.startsWith("/optimized/") || url.startsWith("/originals/")) {
-    return `.${url}`;
-  }
-  return url;
+  if (/^https?:\\/\\//i.test(url) || url.startsWith("data:")) return url;
+  return new URL(String(url).replace(/^\\.\\//, "").replace(/^\\/+/, ""), APP_BASE_URL).href;
 }
 
 async function loadArchive() {
   try {
-    const response = await fetch("/api/archive");
+    const response = await fetch(`${appPath("api/archive")}?v=${Date.now()}`, { cache:"no-store" });
     if (!response.ok) throw new Error("Could not load the archive");
     archive = await response.json();
     archive.projects = archive.projects.filter(project => project.status !== "draft");
@@ -28,13 +44,14 @@ async function loadArchive() {
 
   renderFilters();
   render();
-  const projectMatch = location.pathname.match(/^\/projects\/([^/]+)\/?$/);
+  const route = currentRoute();
+  const projectMatch = route.match(/^\/projects\/([^/]+)\/?$/);
   if (projectMatch) {
     const project = archive.projects.find(p => p.id === decodeURIComponent(projectMatch[1]));
     if (project) renderProjectPage(project);
     else renderArchiveNotFound("Project");
   }
-  const photoMatch = location.pathname.match(/^\/photos\/([^/]+)\/?$/);
+  const photoMatch = route.match(/^\/photos\/([^/]+)\/?$/);
   if (photoMatch) {
     const match = findPhoto(decodeURIComponent(photoMatch[1]));
     if (match) openPhoto(match.photo.id);
@@ -139,11 +156,11 @@ function openPhoto(id) {
   document.querySelector("#lightbox-description").textContent = photo.description || "";
   document.querySelector("#lightbox-location").textContent = [photo.location, photo.notes].filter(Boolean).join(" · ");
   document.querySelector("#lightbox-project").textContent = project.title;
-  document.querySelector("#lightbox-project").href = `/projects/${project.id}`;
+  document.querySelector("#lightbox-project").href = appPath(`projects/${project.id}`);
   const download = document.querySelector("#download");
   download.href = mediaUrl(photo.original || photo.display);
   document.querySelector("#lightbox").showModal();
-  if (!location.pathname.startsWith("/photos/")) history.pushState({ photo:id }, "", `/photos/${id}`);
+  if (!currentRoute().startsWith("/photos/")) history.pushState({ photo:id }, "", appPath(`photos/${id}`));
 }
 
 function archivePhotos() {
@@ -161,7 +178,7 @@ function moveLightbox(direction) {
 function openProject(id) {
   const project = archive.projects.find(p => p.id === id);
   if (!project) return;
-  history.pushState({ project:id }, "", `/projects/${id}`);
+  history.pushState({ project:id }, "", appPath(`projects/${id}`));
   renderProjectPage(project);
 }
 
@@ -169,7 +186,7 @@ function renderProjectPage(project) {
   const photos = project.photos || [];
   document.querySelector("main").innerHTML = `
     <article class="project-page">
-      <a class="project-back" href="/">← Archive</a>
+      <a class="project-back" href="${appPath("")}">← Archive</a>
       <header class="project-page-header">
         <p class="eyebrow">${escapeHtml(project.category)}${project.date ? ` · ${escapeHtml(project.date)}` : ""}</p>
         <h1>${escapeHtml(project.title)}</h1>
@@ -195,13 +212,13 @@ function renderProjectPage(project) {
     const match = findPhoto(button.dataset.download);
     if (match) window.location.assign(mediaUrl(match.photo.original || match.photo.display));
   }));
-  document.querySelector(".project-back").addEventListener("click", event => { event.preventDefault(); history.pushState({}, "", "/"); location.reload(); });
+  document.querySelector(".project-back").addEventListener("click", event => { event.preventDefault(); history.pushState({}, "", appPath("")); render(); window.scrollTo(0, 0); });
   prepareImageStates();
   window.scrollTo(0, 0);
 }
 
 function renderArchiveNotFound(type) {
-  document.querySelector("main").innerHTML = `<section class="archive-state archive-not-found"><p>${type} not found</p><a href="/">Return to the archive</a></section>`;
+  document.querySelector("main").innerHTML = `<section class="archive-state archive-not-found"><p>${type} not found</p><a href="${appPath("")}">Return to the archive</a></section>`;
 }
 
 function escapeHtml(value = "") {
@@ -362,5 +379,7 @@ document.querySelector("#admin-form").addEventListener("submit", async e => {
   renderAdminProjects();
 });
 
-window.addEventListener("popstate", () => location.reload());
+window.addEventListener("popstate", () => loadArchive());
+window.addEventListener("focus", () => { if (!document.querySelector("#lightbox")?.open) loadArchive(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.querySelector("#lightbox")?.open) loadArchive(); });
 loadArchive();
