@@ -383,7 +383,7 @@
         const prepared=await Promise.all(files.map(async file=>{
           const [originalBuffer,display]=await Promise.all([file.arrayBuffer(),makeDisplayImage(file)]);
           const id=`${project.id}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
-          const originalExt=(file.name.match(/\\.[a-z0-9]+$/i)?.[0] || '.jpg').toLowerCase();
+          const originalExt=(file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.jpg').toLowerCase();
           const originalPath=`originals/${id}${originalExt}`;
           const displayPath=`optimized/${id}${display.ext}`;
           return {
