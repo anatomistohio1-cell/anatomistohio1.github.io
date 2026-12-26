@@ -352,7 +352,7 @@
       finally { busy=false; }
     });
     $('photos-files').addEventListener('change',()=>{
-      clearPhotoQueue(); const files=[...$('photos-files').files].slice(0,3);
+      const chosen=[...$('photos-files').files]; clearPhotoQueue(); const files=chosen.slice(0,3);
       queuedPhotos=files.map(file=>({file,preview:URL.createObjectURL(file)})); renderPhotoQueue();
       if($('photos-files').files.length>3)report('upload-status','Choose up to 3 photos at a time. The first 3 are queued.','error');
       else report('upload-status',files.length?`${files.length} preview(s) ready. Remove any you donâ€™t want.`:'');
