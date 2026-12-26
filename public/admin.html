@@ -141,7 +141,7 @@
 
           <section class="section" aria-labelledby="cover-heading">
             <div class="section-title"><h3 id="cover-heading">Cover photograph</h3></div>
-            <div class="cover-row"><div id="cover-holder" class="cover-empty">No cover selected</div><div><div class="field"><label for="cover-file">Choose an image</label><input id="cover-file" type="file" accept="image/*" disabled></div><div class="actions"><button class="button" id="upload-cover" type="button">Upload cover</button><button class="button hidden" id="clear-cover-selection" type="button">Clear selection</button><button class="button danger hidden" id="remove-cover" type="button">Remove cover</button></div><p class="help">Cover is optional. Save this project first to enable the picker; you can save and publish without a cover. The cover is resized in this browser before upload.</p></div></div>
+            <div class="cover-row"><div id="cover-holder" class="cover-empty">No cover selected</div><div><div class="field"><label for="cover-file">Choose an image</label><input id="cover-file" type="file" accept="image/*"></div><div class="actions"><button class="button" id="upload-cover" type="button">Upload cover</button><button class="button hidden" id="clear-cover-selection" type="button">Clear selection</button><button class="button danger hidden" id="remove-cover" type="button">Remove cover</button></div><p class="help">Cover is optional. Save this project first to enable the picker; you can save and publish without a cover. The cover is resized in this browser before upload.</p></div></div>
           </section>
 
           <section class="section" aria-labelledby="photos-heading">
@@ -275,10 +275,10 @@
       $('project-status').value = 'published';
       $('editor-title').textContent = 'New project';
       $('editor-subtitle').textContent = 'Add the project details, then choose its photographs.';
-      $('cover-holder').className = 'cover-empty'; $('cover-holder').textContent = 'Save the project before adding a cover.';
+      $('cover-holder').className = 'cover-empty'; $('cover-holder').textContent = 'Choose a cover now, then save the project before uploading it.';
       clearPhotoQueue(); clearCoverSelection();
       $('photo-list').innerHTML = '<div class="empty">Save this project before uploading photographs.</div>';
-      $('photo-count').textContent = '0 photographs'; $('delete-project').classList.add('hidden'); $('cover-file').disabled = true; $('upload-cover').disabled = true; $('upload-photos').disabled = true; $('remove-cover').classList.add('hidden');
+      $('photo-count').textContent = '0 photographs'; $('delete-project').classList.add('hidden'); $('cover-file').disabled = false; $('upload-cover').disabled = true; $('upload-photos').disabled = true; $('remove-cover').classList.add('hidden');
       renderProjects();
     }
     function openProject(id) {
@@ -355,11 +355,10 @@
     $('new-project').addEventListener('click',newProject);
     $('project-search').addEventListener('input',renderProjects);
     $('cover-file').addEventListener('change',()=>{
-      const file=$('cover-file').files[0], project=selectedProject(); if(!file)return;
-      if(!project){clearCoverSelection();return report('upload-status','Save the project before choosing a cover.','error');}
+      const file=$('cover-file').files?.[0], project=selectedProject(); if(!file)return;
       if(queuedCoverUrl)URL.revokeObjectURL(queuedCoverUrl); queuedCoverUrl=URL.createObjectURL(file);
       $('cover-holder').className=''; $('cover-holder').innerHTML=`<img class="cover-preview" src="${queuedCoverUrl}" alt="Preview of selected cover ${escapeHtml(file.name)}">`;
-      $('clear-cover-selection').classList.remove('hidden'); report('upload-status',`Previewing ${file.name}. Upload when ready.`);
+      $('clear-cover-selection').classList.remove('hidden'); report('upload-status',project?`Previewing ${file.name}. Upload when ready.`:`Previewing ${file.name}. Save the project to enable upload.`);
     });
     $('clear-cover-selection').addEventListener('click',()=>{const project=selectedProject();clearCoverSelection();if(project)renderCover(project);});
     $('upload-cover').addEventListener('click',async () => {
@@ -398,7 +397,7 @@
       }
     });
     $('photos-files').addEventListener('change',()=>{
-      const files=[...photos-files.files]; clearPhotoQueue();
+      const files=[...$('photos-files').files]; clearPhotoQueue();
       queuedPhotos=files.map(file=>({file,preview:URL.createObjectURL(file)})); renderPhotoQueue();
       report('upload-status',files.length?`${files.length} preview(s) ready. Remove any you donâ€™t want.`:'');
     });
