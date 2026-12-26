@@ -1,10 +1,11 @@
 const APP_BASE_URL = new URL(".", document.currentScript.src);
 let archive = { projects: [] };
+let archiveLoadInProgress = false;
 let activeCategory = "All";
 let lightboxPhotoId = null;
 
-const projectGrid = document.querySelector("#project-grid");
-const photoGrid = document.querySelector("#photo-grid");
+let projectGrid = document.querySelector("#project-grid");
+let photoGrid = document.querySelector("#photo-grid");
 const HOME_MARKUP = document.querySelector("main").innerHTML;
 
 function appPath(path) {
@@ -32,6 +33,8 @@ function mediaUrl(url) {
 }
 
 async function loadArchive() {
+  if (archiveLoadInProgress) return;
+  archiveLoadInProgress = true;
   try {
     const response = await fetch(`${appPath("api/archive")}?v=${Date.now()}`, { cache:"no-store" });
     if (!response.ok) throw new Error("Could not load the archive");
@@ -40,11 +43,14 @@ async function loadArchive() {
   } catch (error) {
     if (projectGrid) projectGrid.innerHTML = `<div class="archive-state archive-state-error"><p>Archive unavailable</p><span>${escapeHtml(error.message)}</span></div>`;
     if (photoGrid) photoGrid.innerHTML = "";
+    archiveLoadInProgress = false;
     return;
   }
 
   if (!document.querySelector("#search")) {
     document.querySelector("main").innerHTML = HOME_MARKUP;
+    projectGrid = document.querySelector("#project-grid");
+    photoGrid = document.querySelector("#photo-grid");
     document.querySelector("#search").addEventListener("input", render);
   }
   renderFilters();
@@ -62,12 +68,28 @@ async function loadArchive() {
     if (match) openPhoto(match.photo.id);
     else renderArchiveNotFound("Photograph");
   }
+  archiveLoadInProgress = false;
+}
+
+function photoUploadTime(photo) {
+  const explicit = Date.parse(photo?.uploadedAt || "");
+  if (Number.isFinite(explicit)) return explicit;
+  const idTime = String(photo?.id || "").match(/\\d{13}/)?.[0];
+  return idTime ? Number(idTime) : 0;
+}
+
+function orderedProjects() {
+  return archive.projects.map((project, index) => {
+    const explicit = Date.parse(project.updatedAt || project.createdAt || "");
+    const latestPhoto = Math.max(0, ...(project.photos || []).map(photoUploadTime));
+    return { project, index, timestamp: Math.max(Number.isFinite(explicit) ? explicit : 0, latestPhoto) };
+  }).sort((a, b) => b.timestamp - a.timestamp || b.index - a.index).map(item => item.project);
 }
 
 function renderFilters() {
   const categories = ["All", ...new Set(archive.projects.map(p => p.category).filter(Boolean))];
   document.querySelector("#filters").innerHTML = categories.map(c =>
-    `<button class="${c === activeCategory ? "active" : ""}" data-category="${c}">${c}</button>`
+    `<button class="${c === activeCategory ? "active" : ""}" data-category="${escapeHtml(c)}">${escapeHtml(c)}</button>`
   ).join("");
   document.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => {
     activeCategory = button.dataset.category;
@@ -78,7 +100,7 @@ function renderFilters() {
 
 function render() {
   const query = document.querySelector("#search").value.trim().toLowerCase();
-  const projects = archive.projects.slice().reverse().filter(p =>
+  const projects = orderedProjects().filter(p =>
     (activeCategory === "All" || p.category === activeCategory) &&
     (!query || [p.title, p.category, p.description].join(" ").toLowerCase().includes(query))
   );
@@ -97,11 +119,11 @@ function render() {
     card.addEventListener("keydown", e => { if (e.key === "Enter") openProject(card.dataset.project); });
   });
 
-  const photos = projects.flatMap(p => p.photos || []).slice(0, 24);
+  const photos = projects.flatMap(p => p.photos || []).sort((a, b) => photoUploadTime(b) - photoUploadTime(a)).slice(0, 24);
   photoGrid.innerHTML = photos.length ? photos.map(p => `
     <figure class="photo-card" data-id="${p.id}" tabindex="0">
       <div class="image-shell"><span class="image-status">Loading photograph</span><img src="${mediaUrl(p.display)}" alt="${escapeHtml(publicPhotoTitle(p) || "Photograph")}" loading="lazy"></div>
-      ${p.location ? `<figcaption><p>${escapeHtml(p.location)}</p></figcaption>` : ""}
+      ${p.description || p.location ? `<figcaption>${p.description ? `<p>${escapeHtml(p.description)}</p>` : ""}${p.location ? `<p>${escapeHtml(p.location)}</p>` : ""}</figcaption>` : ""}
     </figure>`).join("") : `<div class="archive-state"><p>No photographs published</p><span>Recent photographs will appear here with the next published collection.</span></div>`;
   document.querySelectorAll(".photo-card").forEach(card => {
     const open = () => openPhoto(card.dataset.id);
@@ -165,7 +187,8 @@ function openPhoto(id) {
   const download = document.querySelector("#download");
   download.href = mediaUrl(photo.original || photo.display);
   document.querySelector("#lightbox").showModal();
-  if (!currentRoute().startsWith("/photos/")) history.pushState({ photo:id }, "", appPath(`photos/${id}`));
+  const route = currentRoute();
+  if (!route.startsWith("/photos/")) history.pushState({ photo:id, returnRoute:route }, "", appPath(`photos/${id}`));
 }
 
 function archivePhotos() {
@@ -232,6 +255,13 @@ function escapeHtml(value = "") {
 
 document.querySelector("#search").addEventListener("input", render);
 document.querySelector("#lightbox-close").addEventListener("click", () => document.querySelector("#lightbox").close());
+document.querySelector("#lightbox").addEventListener("close", () => {
+  if (currentRoute().startsWith("/photos/")) {
+    const returnRoute = history.state?.returnRoute || "/";
+    history.replaceState({}, "", appPath(returnRoute));
+    loadArchive();
+  }
+});
 document.querySelector("#lightbox-prev").addEventListener("click", () => moveLightbox(-1));
 document.querySelector("#lightbox-next").addEventListener("click", () => moveLightbox(1));
 document.querySelector("#lightbox").addEventListener("keydown", event => {
@@ -244,11 +274,7 @@ document.querySelector(".menu-button").addEventListener("click", e => {
   e.currentTarget.setAttribute("aria-expanded", nav.classList.contains("open"));
 });
 
-document.querySelector("#admin-toggle").addEventListener("click", async () => {
-  const session = await fetch("/api/session").then(r => r.json());
-  if (session.admin) { renderAdminProjects(); document.querySelector("#admin-dialog").showModal(); }
-  else document.querySelector("#login-dialog").showModal();
-});
+document.querySelector("#admin-toggle").addEventListener("click", () => { location.assign(appPath("admin.html")); });
 document.querySelector("#login-close").addEventListener("click", () => document.querySelector("#login-dialog").close());
 document.querySelector("#admin-close").addEventListener("click", () => document.querySelector("#admin-dialog").close());
 document.querySelector("#login-form").addEventListener("submit", async e => {
@@ -384,7 +410,18 @@ document.querySelector("#admin-form").addEventListener("submit", async e => {
   renderAdminProjects();
 });
 
-window.addEventListener("popstate", () => loadArchive());
-window.addEventListener("focus", () => { if (!document.querySelector("#lightbox")?.open) loadArchive(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !document.querySelector("#lightbox")?.open) loadArchive(); });
+let refreshTimer = 0;
+function scheduleArchiveRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    if (!document.hidden && !document.querySelector("#lightbox")?.open) loadArchive();
+  }, 350);
+}
+window.addEventListener("popstate", () => {
+  if (document.querySelector("#lightbox")?.open && !currentRoute().startsWith("/photos/")) document.querySelector("#lightbox").close();
+  loadArchive();
+});
+window.addEventListener("focus", scheduleArchiveRefresh);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleArchiveRefresh(); });
+setInterval(() => { if (!document.hidden) scheduleArchiveRefresh(); }, 30000);
 loadArchive();
