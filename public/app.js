@@ -74,7 +74,7 @@ async function loadArchive() {
 function photoUploadTime(photo) {
   const explicit = Date.parse(photo?.uploadedAt || "");
   if (Number.isFinite(explicit)) return explicit;
-  const idTime = String(photo?.id || "").match(/\\d{13}/)?.[0];
+  const idTime = String(photo?.id || "").match(/\d{13}/)?.[0];
   return idTime ? Number(idTime) : 0;
 }
 
