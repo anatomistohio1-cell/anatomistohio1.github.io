@@ -146,7 +146,7 @@
 
           <section class="section" aria-labelledby="photos-heading">
             <div class="section-title"><h3 id="photos-heading">Project photographs</h3><span class="help" id="photo-count">0 photographs</span></div>
-            <div class="field"><label for="photos-files">Choose up to 3 photographs</label><input id="photos-files" type="file" accept="image/*" multiple></div>
+            <div class="field"><label for="photos-files">Choose photographs</label><input id="photos-files" type="file" accept="image/*" multiple></div>
             <p class="help">Review the previews below. Remove any photo you donâ€™t want before uploading.</p>
             <div class="photo-queue" id="photo-queue" aria-live="polite"></div>
             <div class="actions"><button class="button primary" id="upload-photos" type="button">Upload selected photographs</button><span class="status" id="upload-status" role="status" aria-live="polite"></span></div>
@@ -398,10 +398,9 @@
       }
     });
     $('photos-files').addEventListener('change',()=>{
-      const chosen=[...$('photos-files').files]; clearPhotoQueue(); const files=chosen.slice(0,3);
+      const files=[...photos-files.files]; clearPhotoQueue();
       queuedPhotos=files.map(file=>({file,preview:URL.createObjectURL(file)})); renderPhotoQueue();
-      if($('photos-files').files.length>3)report('upload-status','Choose up to 3 photos at a time. The first 3 are queued.','error');
-      else report('upload-status',files.length?`${files.length} preview(s) ready. Remove any you donâ€™t want.`:'');
+      report('upload-status',files.length?`${files.length} preview(s) ready. Remove any you donâ€™t want.`:'');
     });
     $('upload-photos').addEventListener('click',async () => {
       if(busy)return;
