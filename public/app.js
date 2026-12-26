@@ -19,6 +19,7 @@ async function loadArchive() {
     const response = await fetch("/api/archive");
     if (!response.ok) throw new Error("Could not load the archive");
     archive = await response.json();
+    archive.projects = archive.projects.filter(project => project.status !== "draft");
   } catch (error) {
     if (projectGrid) projectGrid.innerHTML = `<div class="archive-state archive-state-error"><p>Archive unavailable</p><span>${escapeHtml(error.message)}</span></div>`;
     if (photoGrid) photoGrid.innerHTML = "";
