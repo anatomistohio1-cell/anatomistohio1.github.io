@@ -5,6 +5,7 @@ let lightboxPhotoId = null;
 
 const projectGrid = document.querySelector("#project-grid");
 const photoGrid = document.querySelector("#photo-grid");
+const HOME_MARKUP = document.querySelector("main").innerHTML;
 
 function appPath(path) {
   return new URL(String(path || "").replace(/^\/+/, ""), APP_BASE_URL).pathname;
@@ -42,6 +43,10 @@ async function loadArchive() {
     return;
   }
 
+  if (!document.querySelector("#search")) {
+    document.querySelector("main").innerHTML = HOME_MARKUP;
+    document.querySelector("#search").addEventListener("input", render);
+  }
   renderFilters();
   render();
   const route = currentRoute();
@@ -212,7 +217,7 @@ function renderProjectPage(project) {
     const match = findPhoto(button.dataset.download);
     if (match) window.location.assign(mediaUrl(match.photo.original || match.photo.display));
   }));
-  document.querySelector(".project-back").addEventListener("click", event => { event.preventDefault(); history.pushState({}, "", appPath("")); render(); window.scrollTo(0, 0); });
+  document.querySelector(".project-back").addEventListener("click", event => { event.preventDefault(); history.pushState({}, "", appPath("")); loadArchive(); window.scrollTo(0, 0); });
   prepareImageStates();
   window.scrollTo(0, 0);
 }
