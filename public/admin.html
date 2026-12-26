@@ -132,7 +132,7 @@
               <div class="field"><label for="project-name">Project title</label><input id="project-name" required maxlength="120" placeholder="Project title"></div>
               <div class="field"><label for="project-category">Category</label><input id="project-category" maxlength="80" placeholder="Automotive, games, real-worldâ€¦"></div>
               <div class="field"><label for="project-date">Date</label><input id="project-date" maxlength="80" placeholder="December 2026"></div>
-              <div class="field"><label for="project-status">Visibility</label><select id="project-status"><option value="published">Published</option><option value="draft">Draft</option></select></div>
+              <div class="field"><label for="project-status">Visibility</label><select id="project-status"><option value="published">Published</option><option value="draft">Draft</option></select><small class="help">New projects start Published. Choose Draft to keep one hidden until it is ready.</small></div>
             </div>
             <div class="field"><label for="project-description">Short description</label><textarea id="project-description" maxlength="1200" placeholder="A concise introduction to this project."></textarea></div>
             <div class="field"><label for="project-story">Project story</label><textarea id="project-story" maxlength="10000" placeholder="The longer story behind this collection."></textarea></div>
@@ -272,7 +272,7 @@
     function newProject() {
       currentId = '';
       $('project-form').reset();
-      $('project-status').value = 'draft';
+      $('project-status').value = 'published';
       $('editor-title').textContent = 'New project';
       $('editor-subtitle').textContent = 'Add the project details, then choose its photographs.';
       $('cover-holder').className = 'cover-empty'; $('cover-holder').textContent = 'Save the project before adding a cover.';
@@ -324,13 +324,33 @@
       return { ...existing, id, title, date:$('project-date').value.trim(), category:$('project-category').value.trim(), description:$('project-description').value.trim(), story:$('project-story').value.trim(), status:$('project-status').value, cover:existing.cover || '', photos:existing.photos || [] };
     }
     $('project-form').addEventListener('submit', async event => {
-      event.preventDefault(); if (busy) return; busy=true; report('project-status-message','Savingâ€¦');
+      event.preventDefault();
+      if (busy) return;
+      busy=true;
+      report('project-status-message','Saving project…');
+      const previousArchive=JSON.stringify(archive);
+      const previousCurrentId=currentId;
       try {
-        const project = readProjectForm(); const existing = archive.projects.findIndex(p => p.id === project.id);
-        if (existing >= 0) archive.projects[existing] = project; else archive.projects.push(project);
-        currentId = project.id; await saveArchive(`Save project ${project.title}`); report('project-status-message','Project saved.','success'); openProject(project.id);
-      } catch(error) { report('project-status-message',`Could not save project. ${error.message}`,'error'); }
-      finally { busy=false; }
+        const project=readProjectForm();
+        const existing=archive.projects.findIndex(item=>item.id===project.id);
+        if (existing>=0) archive.projects[existing]=project;
+        else archive.projects.push(project);
+        currentId=project.id;
+        try {
+          await saveArchive(`Save project ${project.title}`);
+        } catch(error) {
+          archive=JSON.parse(previousArchive);
+          currentId=previousCurrentId;
+          renderProjects();
+          throw error;
+        }
+        report('project-status-message','Project saved.','success');
+        openProject(project.id);
+      } catch(error) {
+        report('project-status-message',`Could not save project. ${error.message}`,'error');
+      } finally {
+        busy=false;
+      }
     });
     $('new-project').addEventListener('click',newProject);
     $('project-search').addEventListener('input',renderProjects);
@@ -358,11 +378,24 @@
       finally { busy=false; $('upload-cover').disabled=false; }
     });
     $('remove-cover').addEventListener('click',async () => {
-      const project=selectedProject(); if (!project?.cover || !confirm('Remove this cover from the project? The image file will also be deleted.')) return;
-      busy=true; report('upload-status','Removing coverâ€¦'); const old=project.cover;
-      try { project.cover=''; await saveArchive(`Remove cover ${project.title}`); await ghDelete(old.replace(/^\//,''),`Delete cover ${project.title}`); report('upload-status','Cover removed.','success'); openProject(project.id); }
-      catch(error) { report('upload-status',`Cover removal incomplete. ${error.message}`,'error'); }
-      finally { busy=false; }
+      if (busy) return;
+      const project=selectedProject();
+      if (!project?.cover || !confirm('Remove this cover from the project? The image file will also be deleted.')) return;
+      const previousCover=project.cover;
+      busy=true;
+      report('upload-status','Removing cover…');
+      try {
+        project.cover='';
+        await saveArchive(`Remove cover ${project.title}`);
+        await ghDelete(previousCover.replace(/^\\//,''),`Delete cover ${project.title}`);
+        report('upload-status','Cover removed.','success');
+        openProject(project.id);
+      } catch(error) {
+        project.cover=previousCover;
+        report('upload-status',`Cover removal incomplete. ${error.message}`,'error');
+      } finally {
+        busy=false;
+      }
     });
     $('photos-files').addEventListener('change',()=>{
       const chosen=[...$('photos-files').files]; clearPhotoQueue(); const files=chosen.slice(0,3);
@@ -423,32 +456,95 @@
       editingPhotoId=id; $('photo-title').value=photo.title||''; $('photo-description').value=photo.description||''; $('photo-location').value=photo.location||''; $('photo-notes').value=photo.notes||''; report('photo-status',''); $('photo-dialog').showModal();
     }
     $('photo-form').addEventListener('submit',async event=>{
-      event.preventDefault(); const project=selectedProject(), photo=project?.photos?.find(p=>p.id===editingPhotoId); if(!photo)return;
+      event.preventDefault();
+      if (busy) return;
+      const project=selectedProject(), photo=project?.photos?.find(p=>p.id===editingPhotoId);
+      if (!photo) return;
+      const previous={title:photo.title,description:photo.description,location:photo.location,notes:photo.notes};
       Object.assign(photo,{title:$('photo-title').value.trim(),description:$('photo-description').value.trim(),location:$('photo-location').value.trim(),notes:$('photo-notes').value.trim()});
-      try { await saveArchive(`Update photograph details in ${project.title}`); $('photo-dialog').close(); renderPhotos(project); report('upload-status','Photograph details saved.','success'); }
-      catch(error) { report('photo-status',`Could not save details. ${error.message}`,'error'); }
+      busy=true;
+      try {
+        await saveArchive(`Update photograph details in ${project.title}`);
+        $('photo-dialog').close();
+        renderPhotos(project);
+        report('upload-status','Photograph details saved.','success');
+      } catch(error) {
+        Object.assign(photo,previous);
+        report('photo-status',`Could not save details. ${error.message}`,'error');
+      } finally {
+        busy=false;
+      }
     });
     $('cancel-photo').addEventListener('click',()=>$('photo-dialog').close());
     async function movePhoto(id,direction) {
-      const project=selectedProject(), photos=project?.photos||[], from=photos.findIndex(p=>p.id===id), to=from+(direction==='up'?-1:1); if(from<0||to<0||to>=photos.length)return;
-      [photos[from],photos[to]]=[photos[to],photos[from]]; renderPhotos(project); report('upload-status','Saving orderâ€¦');
-      try { await saveArchive(`Reorder photographs in ${project.title}`); report('upload-status','Photograph order saved.','success'); }
-      catch(error) { [photos[from],photos[to]]=[photos[to],photos[from]]; renderPhotos(project); report('upload-status',`Could not save order. ${error.message}`,'error'); }
+      if (busy) return;
+      const project=selectedProject(), photos=project?.photos||[], from=photos.findIndex(p=>p.id===id), to=from+(direction==='up'?-1:1);
+      if(from<0||to<0||to>=photos.length)return;
+      [photos[from],photos[to]]=[photos[to],photos[from]];
+      renderPhotos(project);
+      report('upload-status','Saving order…');
+      busy=true;
+      try {
+        await saveArchive(`Reorder photographs in ${project.title}`);
+        report('upload-status','Photograph order saved.','success');
+      } catch(error) {
+        [photos[from],photos[to]]=[photos[to],photos[from]];
+        renderPhotos(project);
+        report('upload-status',`Could not save order. ${error.message}`,'error');
+      } finally {
+        busy=false;
+      }
     }
     async function deletePhoto(id) {
-      const project=selectedProject(), photo=project?.photos?.find(p=>p.id===id); if(!photo||!confirm(`Delete â€œ${photo.title||'this photograph'}â€ and its image files?`))return;
-      const previous=project.photos; project.photos=previous.filter(p=>p.id!==id); report('upload-status','Saving archiveâ€¦');
-      try { await saveArchive(`Delete photograph from ${project.title}`); const paths=[photo.original,photo.display].filter(Boolean).map(path=>path.replace(/^\//,'')); let failed=0; for(const path of [...new Set(paths)]) try { await ghDelete(path,`Delete photograph asset from ${project.title}`); } catch { failed++; } renderPhotos(project); report('upload-status',failed?`Removed from archive; ${failed} asset file(s) could not be deleted.`:'Photograph and files deleted.',failed?'error':'success'); }
-      catch(error) { project.photos=previous; renderPhotos(project); report('upload-status',`Could not delete photograph. ${error.message}`,'error'); }
+      if (busy) return;
+      const project=selectedProject(), photo=project?.photos?.find(p=>p.id===id);
+      if(!photo||!confirm(`Delete “${photo.title||'this photograph'}” and its image files?`))return;
+      const previous=project.photos;
+      project.photos=previous.filter(p=>p.id!==id);
+      report('upload-status','Saving archive…');
+      busy=true;
+      try {
+        await saveArchive(`Delete photograph from ${project.title}`);
+        const paths=[photo.original,photo.display].filter(Boolean).map(path=>path.replace(/^\\//,''));
+        let failed=0;
+        for(const path of [...new Set(paths)]) {
+          try { await ghDelete(path,`Delete photograph asset from ${project.title}`); } catch { failed++; }
+        }
+        renderPhotos(project);
+        report('upload-status',failed?`Removed from archive; ${failed} asset file(s) could not be deleted.`:'Photograph and files deleted.',failed?'error':'success');
+      } catch(error) {
+        project.photos=previous;
+        renderPhotos(project);
+        report('upload-status',`Could not delete photograph. ${error.message}`,'error');
+      } finally {
+        busy=false;
+      }
     }
     $('delete-project').addEventListener('click',async()=>{
-      const project=selectedProject(); if(!project||!confirm(`Delete â€œ${project.title}â€ and all of its photographs? This also deletes their image files.`))return;
-      const previous=archive.projects; archive.projects=previous.filter(p=>p.id!==project.id); report('project-status-message','Saving removalâ€¦');
+      if (busy) return;
+      const project=selectedProject();
+      if(!project||!confirm(`Delete “${project.title}” and all of its photographs? This also deletes their image files.`))return;
+      const previous=archive.projects;
+      archive.projects=previous.filter(item=>item.id!==project.id);
+      report('project-status-message','Saving removal…');
+      busy=true;
       try {
-        await saveArchive(`Delete project ${project.title}`); const paths=[project.cover,...(project.photos||[]).flatMap(photo=>[photo.original,photo.display])].filter(Boolean).map(path=>path.replace(/^\//,'')); let failed=0;
-        for(const path of [...new Set(paths)]) try { await ghDelete(path,`Delete project asset ${project.title}`); } catch { failed++; }
-        currentId=''; renderProjects(); newProject(); report('project-status-message',failed?`Project deleted; ${failed} asset file(s) could not be deleted.`:'Project and its files deleted.',failed?'error':'success');
-      } catch(error) { archive.projects=previous; report('project-status-message',`Could not delete project. ${error.message}`,'error'); }
+        await saveArchive(`Delete project ${project.title}`);
+        const paths=[project.cover,...(project.photos||[]).flatMap(photo=>[photo.original,photo.display])].filter(Boolean).map(path=>path.replace(/^\\//,''));
+        let failed=0;
+        for(const path of [...new Set(paths)]) {
+          try { await ghDelete(path,`Delete project asset ${project.title}`); } catch { failed++; }
+        }
+        currentId='';
+        renderProjects();
+        newProject();
+        report('project-status-message',failed?`Project deleted; ${failed} asset file(s) could not be deleted.`:'Project and its files deleted.',failed?'error':'success');
+      } catch(error) {
+        archive.projects=previous;
+        report('project-status-message',`Could not delete project. ${error.message}`,'error');
+      } finally {
+        busy=false;
+      }
     });
     $('connect').addEventListener('click',async()=>{
       if(busy)return; const {token}=config(); if(!token)return report('connection-status','Paste your GitHub token to connect.','error');
